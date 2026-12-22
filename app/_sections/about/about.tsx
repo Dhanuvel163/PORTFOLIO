@@ -1,86 +1,127 @@
-"use client"
-import { useEffect, useRef } from 'react';
-import Skillscard from '@/components/skillscard/Skillscard';
-import {frontend,backend,tools,ai,database,language} from './data';
-// import {gsap} from 'gsap';
-// import {ScrollTrigger} from 'gsap/dist/ScrollTrigger';
-import {RiLightbulbFlashFill} from 'react-icons/ri';
-import {SiFastapi} from 'react-icons/si';
-import Iconcard from '@/components/iconcard/iconcard';
-// import { animateAbout } from './animate';
-import { BiSolidMobileVibration } from "react-icons/bi";
-import { GrTechnology } from "react-icons/gr";
-import AnimatedGrid from '@/components/grid/AnimatedGrid';
-import ParticleBackground from '@/components/particles/ParticleBackground';
+'use client'
+import Image from 'next/image'
+import { useRef } from 'react'
+import { gsap, SplitText, useGSAP } from '@/lib/gsap'
+import { LAYERS, stack } from '@/lib/stack'
 
-function About(){
-    const containerRef = useRef<HTMLDivElement>(null);
-    const skillsRef = useRef<HTMLDivElement>(null);
-    const iconsRef = useRef<HTMLDivElement>(null);
+/*
+  Act 2, Trust. Device: text scrub (not pinned).
+  The statement lights up word by word as it crosses the viewport. A word that names a layer of
+  the stack takes the accent while it is being read, and the 3D stack lights that same layer.
+  The facts carry the scrub on: each rule draws across and its row lights up.
+  The stack drifts to the right edge and turns side-on, out of the way.
+*/
 
-    useEffect(()=>{
-        // if(window.innerWidth < 600) return;
-        // gsap.registerPlugin(ScrollTrigger)
-        // const tweens : gsap.core.Tween[] = [];
-        // const viewportWidth = window.innerWidth;
-        // animateAbout(gsap,tweens,containerRef,skillsRef,iconsRef,viewportWidth)
-        // return () => {
-        //     if(window.innerWidth < 600) return;
-        //     tweens.forEach((tween)=>tween.kill())
-        // }
-    },[])
-    return(
-        <section className="relative min-h-[100vh] py-20 flex justify-center items-center px-[5%] border-t border-[#eaeaea] border-solid max-w-[100vw] overflow-hidden dark:border-[#E5E7EB6E]" id='skills'>
-            {/* Animated background */}
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-secondary to-white dark:from-primary/10 dark:via-darkprimary dark:to-darksecondary"></div>
+const FACTS = [
+  { term: '15 projects', detail: 'Shipped for companies and clients, from enterprise SaaS to landing pages.' },
+  { term: 'CoverAI', detail: 'My own product, on the web and in Chrome.' },
+  { term: 'Freelance', detail: 'Open to new projects and collaborations.' },
+]
 
-            {/* Decorative background elements */}
-            <div className="absolute top-10 left-[-10%] w-[30rem] h-[30rem] rounded-full bg-gradient-to-br from-primary/20 to-secondary/10 blur-3xl opacity-50 dark:from-primary/30 dark:to-darkprimary/20"></div>
-            <div className="absolute bottom-10 right-[-10%] w-[35rem] h-[35rem] rounded-full bg-gradient-to-tl from-secondary/15 to-primary/5 blur-3xl opacity-40 dark:from-darkprimary/25 dark:to-primary/15"></div>
-            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[20rem] h-[20rem] rounded-full bg-primary/5 blur-2xl opacity-30 dark:bg-primary/10"></div>
+// Statement scrub timing, in timeline seconds: a new word starts every WORD_GAP and takes WORD_LIGHT.
+const WORD_GAP = 0.1
+const WORD_LIGHT = 0.5
 
-            {/* Grid background */}
-            <AnimatedGrid />
-            {/* Particle system */}
-            <ParticleBackground
-                particleCount={25}
-                colors={['#9004ef', '#f9f9f940', '#00000020']}
-                scrollMultiplier={0.6}/>
+export default function About() {
+  const ref = useRef<HTMLElement>(null)
 
-            <div ref={containerRef} className='w-full max-w-[75rem]'>
-                <h2 className="relative z-10 text-lg 300:text-2xl 350:text-3xl 750:text-4xl 1000:text-[2.5rem] font-bold text-center text-[black] dark:text-[white] mb-12">Skills & Expertise</h2>
-                <div className='relative z-10 grid grid-cols-1 min-[600px]:grid-cols-2 min-[1024px]:grid-cols-3 gap-6 mt-8'>
-                    <Skillscard title='Language' skills={language}/>
-                    <Skillscard title='Frontend' skills={frontend}/>
-                    <Skillscard title='Backend' skills={backend}/>
-                    <Skillscard title='Database' skills={database}/>
-                    <Skillscard title='AI' skills={ai}/>
-                    <Skillscard title='Tools' skills={tools}/>
-                    <Iconcard
-                        title='Intuitive'
-                        description='Effortlessly navigable, instinctively user-friendly UX/UI.'
-                        icon={<RiLightbulbFlashFill className="text-[2rem]"/>}
-                    />
-                    <Iconcard
-                        title='Scale'
-                        description='Easily scalable and high performant products.'
-                        icon={<SiFastapi className="text-[2rem]"/>}
-                    />
-                    <Iconcard
-                        title='Adaptable'
-                        description='Adapt to any screen size/device, from the grandest to the tiniest.'
-                        icon={<BiSolidMobileVibration className="text-[2rem]"/>}
-                    />
-                    <Iconcard
-                        className='block min-[1024px]:hidden'
-                        title='Futuristic'
-                        description='Designing with tomorrow technology in mind, ready to evolve with innovation.'
-                        icon={<GrTechnology className="text-[2rem]"/>}
-                    />
-                </div>
+  useGSAP(
+    () => {
+      const root = ref.current
+      if (!root) return
+      const mm = gsap.matchMedia()
+      mm.add('(prefers-reduced-motion: no-preference)', (self) => {
+        const statement = root.querySelector<HTMLElement>('[data-statement]')
+        if (!statement) return
+
+        // Split once the fonts are in, inside this context so it is undone with everything else.
+        const lightStatement = self.add('lightStatement', () => {
+          const split = SplitText.create(statement, { type: 'words', wordsClass: 'will-change-[opacity]' })
+          const tl = gsap.timeline({
+            defaults: { ease: 'none', duration: WORD_LIGHT },
+            scrollTrigger: { trigger: statement, start: 'top 82%', end: 'bottom 48%', scrub: true },
+          })
+          tl.fromTo(split.words, { opacity: 0.16 }, { opacity: 1, stagger: WORD_GAP }, 0)
+
+          // Layer words in reading order, with the moment each starts to light.
+          const marks = split.words.flatMap((word, i) => {
+            const el = word.closest<HTMLElement>('[data-layer]') ?? word.querySelector<HTMLElement>('[data-layer]')
+            const layer = LAYERS.findIndex((name) => name === el?.dataset.layer)
+            return el && layer >= 0 ? [{ el, layer, at: i * WORD_GAP }] : []
+          })
+          // Each hands the accent on once the next starts to light and it has lit fully itself; the last keeps it.
+          marks.forEach((m, n) => {
+            tl.fromTo(m.el, { '--lit': 0 }, { '--lit': 1 }, m.at)
+            const next = marks[n + 1]
+            if (next) tl.to(m.el, { '--lit': 0 }, Math.max(next.at, m.at + WORD_LIGHT))
+          })
+          // The stack follows the word once it is half lit.
+          tl.eventCallback('onUpdate', () => {
+            const t = tl.time()
+            stack.aboutLayer = marks.reduce((layer, m) => (t >= m.at + WORD_LIGHT / 2 ? m.layer : layer), -1)
+          })
+
+          return () => {
+            split.revert()
+            stack.aboutLayer = -1
+          }
+        })
+        document.fonts.ready.then(() => {
+          if (!self.isReverted) lightStatement()
+        })
+
+        // Facts: the rule draws across, then the term and its line light up.
+        root.querySelectorAll<HTMLElement>('[data-fact]').forEach((row) => {
+          gsap
+            .timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: row, start: 'top 94%', end: 'top 64%', scrub: true } })
+            .fromTo(row, { '--rule': 0 }, { '--rule': 1, duration: 1 }, 0)
+            .fromTo(row.querySelectorAll('dt, dd'), { opacity: 0.16 }, { opacity: 1, duration: 0.6, stagger: 0.2 }, 0.2)
+        })
+
+        gsap.from(root.querySelectorAll('[data-in]'), {
+          autoAlpha: 0,
+          y: 14,
+          duration: 0.62,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: root.querySelector('[data-facts]'), start: 'top 85%', once: true },
+        })
+      })
+    },
+    { scope: ref },
+  )
+
+  return (
+    <section ref={ref} id="about" aria-label="About" className="wrap relative z-10 py-[var(--section)]">
+      <p data-statement className="display-narrow max-w-[19ch] text-[clamp(2rem,5vw,4.9rem)] 1000:max-w-[21ch]">
+        I build the whole stack. <span data-layer="Interface">Interfaces</span> people enjoy using,{' '}
+        <span data-layer="Services">APIs</span> that hold up, <span data-layer="Data">data</span> that stays
+        clean, and <span data-layer="Intelligence">AI</span> that does real work.
+      </p>
+
+      <div data-facts className="mt-20 750:mt-28">
+        {/* Hidden where the hero shows the portrait (Portrait.tsx), so each screen shows one photo. */}
+        <div data-in className="relative mb-14 aspect-[4/5] w-[min(16rem,60vw)] overflow-hidden rounded-[6px] 750:mb-20 [@media(min-width:1000px)_and_(min-aspect-ratio:9/10)]:hidden">
+          <Image
+            src="/images/dhanavel.jpg"
+            alt="Portrait of Dhanavel R"
+            fill
+            sizes="(min-width: 427px) 256px, 60vw"
+            className="object-cover"
+          />
+        </div>
+        <dl>
+          {FACTS.map((f) => (
+            <div
+              data-fact
+              key={f.term}
+              className="relative grid gap-3 py-7 before:absolute before:inset-x-0 before:top-0 before:h-px before:origin-left before:bg-line before:content-[''] before:[transform:scaleX(var(--rule,1))] 750:grid-cols-12 750:items-baseline 750:gap-x-10 750:py-9"
+            >
+              <dt className="display-narrow text-[clamp(1.9rem,3.6vw,3.25rem)] leading-none 750:col-span-6">{f.term}</dt>
+              <dd className="max-w-[40ch] text-ink-soft 750:col-span-5 750:col-start-8 750:text-lg">{f.detail}</dd>
             </div>
-        </section>
-    )
+          ))}
+        </dl>
+      </div>
+    </section>
+  )
 }
-
-export default About;

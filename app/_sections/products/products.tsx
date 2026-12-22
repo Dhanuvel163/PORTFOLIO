@@ -1,110 +1,100 @@
-"use client"
-import Button from "@/components/button/button";
-import Image from "next/legacy/image";
-import { FaEye, FaArrowRight, FaGithub } from "react-icons/fa";
-import productsData from './data.json';
-import Link from "next/link";
-import { useRef,useEffect } from 'react';
-// import { gsap } from "gsap";
-// import { ScrollTrigger } from 'gsap/dist/ScrollTrigger';
-// import { animateProjects } from "./animate";
-import GeometricShapes from "@/components/geometric/GeometricShapes";
-import ParticleBackground from "@/components/particles/ParticleBackground";
+'use client'
+import Image from 'next/image'
+import { useRef } from 'react'
+import { gsap, useGSAP } from '@/lib/gsap'
+import Magnetic from '@/components/motion/Magnetic'
+import products from './data.json'
 
-function Products({ showAll = false }: { showAll?: boolean }){
-    const containerRef = useRef<HTMLDivElement>(null);
-    const displayProjects = showAll 
-        ? productsData 
-        : productsData.filter(project => project.starred).slice(0, 5);
-    
-    useEffect(()=>{
-        // if(window.innerWidth < 600) return;
-        // gsap.registerPlugin(ScrollTrigger)
-        // const tweens : gsap.core.Tween[] = [];
-        // animateProjects(gsap,tweens,containerRef,showAll)
-        // return () => {
-        //     if(window.innerWidth < 600) return;
-        //     tweens.forEach((tween)=>tween.kill())
-        // }
-    },[])
-    return(
-        <section className="relative py-20 flex justify-center items-center px-[5%] border-t border-[#eaeaea] border-solid dark:border-[#E5E7EB6E] overflow-hidden" id="projects">
-            {/* Animated background */}
-            <div className="absolute inset-0 bg-gradient-to-tr from-white via-primary/5 to-secondary dark:from-darksecondary dark:via-primary/10 dark:to-darkprimary"></div>
-            {/* Geometric shapes */}
-            <GeometricShapes />
-            {/* Particle system */}
-            <ParticleBackground 
-                particleCount={20} colors={['#9004ef', '#ffffff60', '#f9f9f960']} scrollMultiplier={0.4}/>
-            <div ref={containerRef}>
-                {
-                    !showAll &&
-                    <h2 className="relative z-10 text-lg 300:text-2xl 350:text-3xl 750:text-4xl 1000:text-[2.5rem] font-bold text-center text-[black] dark:text-[white]  mb-12">My Products</h2>
-                }
-                <div className="relative z-10 mt-6 grid grid-cols-1 min-[780px]:grid-cols-2 min-[1100px]:grid-cols-3 gap-6 max-w-[75rem] m-auto">
-                    {
-                        displayProjects.map((project)=>(
-                            <div className="grid grid-rows-[auto_auto_1fr_auto_auto] hover:scale-[1.02] bg-[white]/80 backdrop-blur-sm rounded-xl ring-1 ring-[rgb(51,65,85)]/[0.1] shadow-lg overflow-hidden dark:bg-darksecondary/80 dark:text-[white] dark:ring-[rgb(255,255,255)]/[0.3] transition-all duration-300" key={project.title}>
-                                <div className="relative w-full h-48 ring-1 ring-[rgb(51,65,85)]/[0.1] dark:ring-[rgb(255,255,255)]/[0.3]">
-                                    <Image src={project.image} layout='fill' objectFit='cover' alt="project image"/>
-                                </div>
-                                <div className="px-5 pt-5">
-                                    <h3 className="text-xl font-bold">{project.title}</h3>
-                                </div>
-                                <div className="px-5">
-                                    <p className="text-xs 500:text-sm mt-3">{project.description}</p>
-                                </div>
-                                <div className="px-5">
-                                    {
-                                        (project.skills.length > 0) &&
-                                        <>
-                                            <h2 className="text-sm font-bold mt-3">Skills</h2>
-                                            <div className="flex flex-wrap gap-2 mt-1">
-                                                {
-                                                    project.skills.slice(0, 4).map((skill)=>(
-                                                        <div className="rounded-2xl bg-primary/10 backdrop-blur-sm ring-1 ring-primary/20 px-2 py-1 text-xs transition-all duration-300 hover:bg-primary/20" key={`${skill} ${project.title}`}>
-                                                            {skill}
-                                                        </div>
-                                                    ))
-                                                }
-                                                {project.skills.length > 4 && (
-                                                    <div className="rounded-2xl bg-primary/10 backdrop-blur-sm ring-1 ring-primary/20 px-2 py-1 text-xs">
-                                                        +{project.skills.length - 4}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </>
-                                    }
-                                </div>
-                                <div className="px-5 pb-5 mt-4 flex gap-x-3">
-                                    {
-                                        project.actions.map((action)=>(
-                                            <Link href={action.link} target="_blank" key={action.label}>
-                                                <Button className="bg-primary/10 hover:bg-primary/20 backdrop-blur-sm transition-all duration-300 hover:scale-105"
-                                                label={action.label} icon={(action.action == "Github")?<FaGithub/>:<FaEye/>} title={action.action}/>
-                                            </Link>
-                                        ))
-                                    }
-                                </div>
-                            </div>
-                        ))
-                    }
-                </div>
-                
-                {/* View All Button - only show on home page */}
-                {/* {!showAll && (
-                    <div className="relative z-10 flex justify-center mt-12">
-                        <Link href="/products">
-                            <Button
-                                className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary text-secondary font-bold px-8 py-4 text-lg shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 backdrop-blur-sm border-0"
-                                icon={<FaArrowRight className="ml-2" />}
-                                title="View All Projects" label="View All Products"/>
-                        </Link>
-                    </div>
-                )} */}
-            </div>
-        </section>
-    )
+/*
+  Act 5, Proof. Device: reveal.
+  The product screenshot opens with a clip-path wipe while the image settles from a slight zoom.
+  The extension window follows from the side. Masked grid behind, the page's only pattern.
+*/
+
+const [web, extension] = products
+
+export default function Products() {
+  const ref = useRef<HTMLElement>(null)
+
+  useGSAP(
+    () => {
+      const root = ref.current
+      if (!root) return
+      const mm = gsap.matchMedia()
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const main = root.querySelector('[data-reveal="main"]')
+        const side = root.querySelector('[data-reveal="side"]')
+        const tl = gsap.timeline({
+          defaults: { ease: 'none' },
+          scrollTrigger: { trigger: main, start: 'top 88%', end: 'top 30%', scrub: 0.6 },
+        })
+        tl.fromTo(main, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1 })
+          .fromTo(main?.querySelector('img') ?? [], { scale: 1.18 }, { scale: 1, duration: 1.2 }, 0)
+          .fromTo(side, { clipPath: 'inset(0% 0% 0% 100%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.6 }, 0.65)
+
+        gsap.from(root.querySelectorAll('[data-in]'), {
+          autoAlpha: 0,
+          y: 14,
+          duration: 0.62,
+          ease: 'power3.out',
+          stagger: 0.06,
+          scrollTrigger: { trigger: root, start: 'top 65%', once: true },
+        })
+      })
+    },
+    { scope: ref },
+  )
+
+  const github = web.actions.find((a) => a.action === 'Github')
+
+  return (
+    <section ref={ref} id="product" aria-labelledby="product-title" className="wrap relative z-10 py-[var(--section)]">
+      <div className="masked-grid pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
+
+      <div className="grid gap-14 1000:grid-cols-12 1000:items-center">
+        <div className="1000:col-span-5">
+          <p data-in className="font-medium text-accent-ink">
+            My own product
+          </p>
+          <h2 data-in id="product-title" className="display mt-4 text-[clamp(3rem,6.4vw,6rem)]">
+            CoverAI
+          </h2>
+          <p data-in className="mt-6 max-w-[40ch] text-lg leading-relaxed text-ink-soft">
+            Upload your profile once, paste a job description, and get a cover letter written for that role. The
+            Chrome extension reads the job page for you and answers the custom questions too.
+          </p>
+          <div data-in className="mt-9 flex flex-wrap items-center gap-3">
+            <Magnetic>
+              <a href={web.actions[0].link} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
+                Open CoverAI
+              </a>
+            </Magnetic>
+            <a href={extension.actions[0].link} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+              Get the extension
+            </a>
+          </div>
+          {github && (
+            <a data-in href={github.link} target="_blank" rel="noopener noreferrer" className="link-line mt-6 inline-block text-ink-soft">
+              Source on GitHub
+            </a>
+          )}
+        </div>
+
+        <div className="relative pb-[12%] 1000:col-span-7">
+          <div
+            data-reveal="main"
+            className="relative aspect-[2286/1362] overflow-hidden rounded-[8px] shadow-[0_30px_60px_-30px_rgba(40,20,70,0.45)]"
+          >
+            <Image src={web.image} alt="CoverAI web app" fill sizes="(min-width: 1000px) 55vw, 90vw" className="object-cover object-top" />
+          </div>
+          <div
+            data-reveal="side"
+            className="absolute bottom-0 right-[-2%] aspect-[440/280] w-[42%] overflow-hidden rounded-[8px] shadow-[0_24px_48px_-20px_rgba(40,20,70,0.5)] ring-1 ring-line"
+          >
+            <Image src={extension.image} alt="CoverAI Chrome extension" fill sizes="(min-width: 1000px) 24vw, 40vw" className="object-cover" />
+          </div>
+        </div>
+      </div>
+    </section>
+  )
 }
-
-export default Products;

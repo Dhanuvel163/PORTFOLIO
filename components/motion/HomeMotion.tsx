@@ -1,0 +1,80 @@
+'use client'
+import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap'
+import { stack, type StackProgress } from '@/lib/stack'
+
+const NIGHT = {
+  '--bg': '#0e0c13',
+  '--ink': '#efedf3',
+  '--ink-soft': '#a9a3b8',
+  '--line': 'rgba(239, 237, 243, 0.14)',
+  '--accent-ink': '#b47cff',
+}
+const PAPER = {
+  '--bg': '#efedf3',
+  '--ink': '#0e0c13',
+  '--ink-soft': '#57506a',
+  '--line': 'rgba(14, 12, 19, 0.14)',
+  '--accent-ink': '#7a03cc',
+}
+
+/*
+  Page-level scroll wiring for the home page. Rendered after every section,
+  so the pins those sections create are already in place when these triggers measure.
+*/
+export default function HomeMotion() {
+  useGSAP(() => {
+    const html = document.documentElement
+    const mm = gsap.matchMedia()
+
+    // Ground drift: dark for the opening acts, light for work and product, dark again to close.
+    const drift = (trigger: string, from: object, to: object) =>
+      gsap.fromTo(html, { ...from }, {
+        ...to,
+        ease: 'none',
+        immediateRender: false,
+        scrollTrigger: { trigger, start: 'top 68%', end: 'top 32%', scrub: true },
+      })
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      drift('#work', NIGHT, PAPER)
+      drift('#contact', PAPER, NIGHT)
+
+      // Feed the 3D stack.
+      const track = (key: keyof StackProgress, trigger: string, start: string, end: string) =>
+        ScrollTrigger.create({
+          trigger,
+          start,
+          end,
+          onUpdate: (self) => (stack.progress[key] = self.progress),
+          onRefresh: (self) => (stack.progress[key] = self.progress),
+        })
+      track('about', '#about', 'top bottom', 'top 15%')
+      track('skillsIn', '#skills', 'top bottom', 'top top')
+      track('skillsOut', '#work', 'top bottom', 'top 25%')
+      track('contact', '#contact', 'top bottom', 'top 10%')
+
+      return () => {
+        gsap.set(html, { clearProps: Object.keys(NIGHT).join(',') })
+        Object.keys(stack.progress).forEach((k) => (stack.progress[k as keyof StackProgress] = 0))
+      }
+    })
+
+    // Reduced motion: no drift, each act paints its own ground instead.
+    mm.add('(prefers-reduced-motion: reduce)', () => {
+      const flip = (trigger: string, endTrigger: string) =>
+        ScrollTrigger.create({
+          trigger,
+          endTrigger,
+          start: 'top 50%',
+          end: 'bottom 50%',
+          onToggle: (self) => gsap.set(html, self.isActive ? PAPER : NIGHT),
+        })
+      flip('#work', '#product')
+    })
+
+    // Fonts change line lengths, so measure again once they are in.
+    document.fonts.ready.then(() => ScrollTrigger.refresh())
+  })
+
+  return null
+}
