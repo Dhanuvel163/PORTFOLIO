@@ -2,8 +2,9 @@
 import { useRef } from 'react'
 import { gsap, SplitText, useGSAP } from '@/lib/gsap'
 import { scrollToTarget } from '@/lib/lenis'
-import Magnetic from '@/components/motion/Magnetic'
 import Portrait from './Portrait'
+import StartProject from './StartProject'
+import XRayLens from './XRayLens'
 
 /*
   Act 1, Recognition. Device: kinetic.
@@ -91,11 +92,7 @@ export default function Hero() {
           Full stack developer. I design and build web, mobile and AI products, from the database up.
         </p>
         <div data-rise className="flex flex-wrap items-center gap-3">
-          <Magnetic>
-            <a href="mailto:dhanuram99@gmail.com" className="btn btn-primary">
-              Start a project
-            </a>
-          </Magnetic>
+          <StartProject />
           <a
             href="#work"
             className="btn btn-ghost"
@@ -108,6 +105,8 @@ export default function Hero() {
           </a>
         </div>
       </div>
+
+      <XRayLens />
     </section>
   )
 }

@@ -7,9 +7,22 @@ export const setLenis = (l: Lenis | null) => {
   instance = l
 }
 
+/*
+  A scroll started by a click (the header's links, "See the work") glides: it sets off and lands gently, and its
+  top speed is only about 1.6 times its average (ease in and out, sine). Lenis's own easing for a timed scroll
+  covers half the way in its first tenth of a second, which reads as a jump. A longer trip takes longer, but
+  less than in proportion: about 1.3 s to the next section, 2.5 s from the top of the page to Contact.
+*/
+const glide = (t: number) => (1 - Math.cos(Math.PI * t)) / 2
+const glideTime = (distance: number) => Math.min(2.6, Math.max(1, 0.45 + 0.019 * Math.sqrt(distance)))
+
 export function scrollToTarget(target: string | HTMLElement | number) {
   if (instance) {
-    instance.scrollTo(target, { duration: 1.4 })
+    const el = typeof target === 'string' ? document.querySelector(target) : typeof target === 'number' ? null : target
+    const from = instance.animatedScroll
+    const to = typeof target === 'number' ? target : el ? el.getBoundingClientRect().top + from : from
+    const distance = Math.abs(Math.min(Math.max(to, 0), instance.limit) - from)
+    instance.scrollTo(target, { duration: glideTime(distance), easing: glide })
     return
   }
   if (typeof target === 'number') {

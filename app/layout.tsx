@@ -1,6 +1,6 @@
 import './globals.css'
 import type { Metadata } from 'next'
-import { Archivo, Geist } from 'next/font/google'
+import { Archivo, Geist, Geist_Mono } from 'next/font/google'
 import Header from '@/components/site/Header'
 import Footer from '@/components/site/Footer'
 import SmoothScroll from '@/components/site/SmoothScroll'
@@ -9,6 +9,9 @@ import { jsonLd, appsJsonLd, faqJsonLd, productJsonLd } from './app_ld'
 
 const display = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-display', display: 'swap' })
 const body = Geist({ subsets: ['latin'], variable: '--font-body', display: 'swap' })
+// Only the hero's x-ray lens uses it, on wide screens with a mouse: not preloaded, so it is fetched the
+// first time the lens opens and never on phones.
+const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap', preload: false })
 
 export const metadata: Metadata = {
   title: "Dhanavel | Full Stack Developer",
@@ -48,7 +51,7 @@ export default function RootLayout({
 }) {
   return (
     // The inline script below adds a "js" class before hydration, so the class attribute is expected to differ.
-    <html lang="en" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         {/* Lets CSS hide text that is about to animate in, only when scripts run. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />

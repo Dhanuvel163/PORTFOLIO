@@ -2,13 +2,12 @@
 import { useRef } from 'react'
 import { gsap, useGSAP } from '@/lib/gsap'
 import Magnetic from '@/components/motion/Magnetic'
+import EmailMenu, { EMAIL } from '@/components/site/EmailMenu'
 
 /*
   Act 6, Resolution. Device: flow + magnet.
   The ground turns dark again and the stack comes back whole beside one clear action.
 */
-
-const EMAIL = 'dhanuram99@gmail.com'
 
 const SOCIALS = [
   { label: 'GitHub', href: 'https://github.com/Dhanuvel163' },
@@ -18,6 +17,18 @@ const SOCIALS = [
   { label: 'X', href: 'https://x.com/dhanavel19' },
   { label: 'Instagram', href: 'https://www.instagram.com/dhanavel_____/' },
 ]
+
+// The email it starts, open to any of the reasons the section names; the hero's button starts a project email.
+const SUBJECT = 'Getting in touch via dhanavel.com'
+const BODY = [
+  'Hi Dhanavel,',
+  '',
+  'I came across your portfolio and wanted to get in touch.',
+  '',
+  "What it's about:",
+  '',
+  'Thanks,',
+].join('\n')
 
 export default function Contact() {
   const ref = useRef<HTMLElement>(null)
@@ -54,12 +65,17 @@ export default function Contact() {
       <p data-in className="mt-6 max-w-[38ch] text-lg text-ink-soft">
         Freelance work, a collaboration, or a question about something I built.
       </p>
-      <div data-in className="mt-10">
-        <Magnetic strength={0.22}>
-          <a href={`mailto:${EMAIL}`} className="link-line display-narrow text-[clamp(1.4rem,3.4vw,3rem)] text-accent-ink">
-            {EMAIL}
-          </a>
-        </Magnetic>
+      {/* Above the socials list, so the menu opening over it is too. */}
+      <div data-in className="relative z-20 mt-10">
+        <EmailMenu subject={SUBJECT} body={BODY} showAddress={false} className="w-fit">
+          {(trigger) => (
+            <Magnetic strength={0.22}>
+              <a className="link-line display-narrow text-[clamp(1.4rem,3.4vw,3rem)] text-accent-ink" {...trigger}>
+                {EMAIL}
+              </a>
+            </Magnetic>
+          )}
+        </EmailMenu>
       </div>
       <ul data-in className="mt-12 flex flex-wrap gap-x-7 gap-y-3 font-medium">
         {SOCIALS.map((s) => (

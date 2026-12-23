@@ -26,6 +26,7 @@ module.exports = {
     fontFamily: {
       display: ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       sans: ['var(--font-body)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
     },
     screens: {
       '500': '500px',

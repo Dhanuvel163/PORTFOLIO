@@ -200,6 +200,294 @@
     mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 40%, transparent 100%);
   }
 
+  /*
+    Pattern Craft's "Dashed Top Fade Grid" (MIT), on the same 56px module as .masked-grid. Used once, behind
+    the hero. The two striped masks cut the lines into 3px dashes; the ellipse fades them out before the name.
+  */
+  .dashed-grid {
+    background-image:
+      linear-gradient(to right, var(--line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image:
+      repeating-linear-gradient(to right, #000 0 3px, transparent 3px 8px),
+      repeating-linear-gradient(to bottom, #000 0 3px, transparent 3px 8px),
+      radial-gradient(ellipse 70% 60% at 50% 0%, #000 60%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      repeating-linear-gradient(to right, #000 0 3px, transparent 3px 8px),
+      repeating-linear-gradient(to bottom, #000 0 3px, transparent 3px 8px),
+      radial-gradient(ellipse 70% 60% at 50% 0%, #000 60%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  /*
+    The ways to write to me (EmailMenu). Opens below its trigger, or above it when there is no room below, and
+    unfolds from the trigger's side (clip-path) while its rows follow one after another (--i, set on open).
+    While closed, visibility keeps it out of the tab order and away from screen readers.
+  */
+  .email-menu {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 0.625rem);
+    z-index: 30;
+    width: 17.5rem;
+    padding: 0.5rem;
+    border-radius: 1.125rem;
+    background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+    /* A hairline only: a drop shadow would fall on the button the menu opens above. */
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-ink) 26%, transparent);
+    text-align: left;
+    visibility: hidden;
+    opacity: 0;
+    clip-path: inset(0 0 100% 0 round 1.125rem);
+    transition:
+      opacity 140ms var(--ease-out),
+      clip-path 220ms var(--ease-out),
+      visibility 0s linear 220ms;
+  }
+  .email-menu[data-above] {
+    top: auto;
+    bottom: calc(100% + 0.625rem);
+    clip-path: inset(100% 0 0 0 round 1.125rem);
+  }
+  .email-menu[data-open] {
+    visibility: visible;
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 1.125rem);
+    transition:
+      opacity 160ms var(--ease-out),
+      clip-path 460ms var(--ease-out),
+      visibility 0s;
+  }
+  .email-menu [data-stagger] {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+    transition:
+      opacity 120ms var(--ease-out),
+      transform 120ms var(--ease-out);
+  }
+  .email-menu[data-above] [data-stagger] {
+    transform: translateY(0.5rem);
+  }
+  /* Set for an instant while EmailMenu moves the closed menu to the side it is about to open on. */
+  .email-menu[data-settling],
+  .email-menu[data-settling] * {
+    transition: none !important;
+  }
+  .email-menu[data-open] [data-stagger] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 280ms var(--ease-out) calc(60ms + var(--i, 0) * 40ms),
+      transform 420ms var(--ease-out) calc(60ms + var(--i, 0) * 40ms);
+  }
+
+  .email-menu-head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 0.5rem 0.5rem 0.875rem 0.625rem;
+  }
+  /* The logo's terminal cursor, blinking while the menu is open. */
+  .email-menu-caret {
+    display: inline-block;
+    width: 0.46em;
+    height: 0.13em;
+    margin-left: 0.09em;
+    background: #9004ef;
+  }
+  .email-menu[data-open] .email-menu-caret {
+    animation: caret-blink 1.1s steps(1) infinite;
+  }
+  .email-menu-esc {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1;
+    padding: 0.3rem 0.45rem;
+    border-radius: 0.4rem;
+    color: var(--ink-soft);
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition:
+      color 140ms var(--ease-out),
+      box-shadow 140ms var(--ease-out);
+  }
+  .email-menu-esc:hover {
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink-soft);
+  }
+  .email-menu-address {
+    grid-column: 1 / -1;
+    margin-top: 0.45rem;
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+  }
+
+  .email-menu ul {
+    display: flex;
+    flex-direction: column;
+  }
+  .email-menu li > a,
+  .email-menu li > button {
+    position: relative;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.4375rem 0.625rem 0.4375rem 0.4375rem;
+    border-radius: 0.75rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: left;
+    color: var(--ink);
+    outline-offset: -2px;
+  }
+  /* Slides to the row under the pointer or the keyboard (EmailMenu moves it). */
+  .email-menu-highlight {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 280ms var(--ease-out),
+      opacity 140ms var(--ease-out);
+  }
+  .email-menu-highlight[data-on='true'] {
+    opacity: 1;
+  }
+  /* The tile's square is drawn behind its icon, so the square can tilt while the icon or logo stays upright. */
+  .email-menu-tile {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 0.5625rem;
+    color: var(--ink);
+    transition: color 160ms var(--ease-out);
+  }
+  .email-menu-tile::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    transition:
+      background-color 160ms var(--ease-out),
+      transform 220ms var(--ease-out);
+  }
+  .email-menu-tile > * {
+    grid-area: 1 / 1;
+  }
+  .email-menu-tile svg {
+    width: 1rem;
+    height: 1rem;
+  }
+  .email-menu-tile .email-menu-logo {
+    width: 1.125rem;
+    height: auto;
+  }
+  /* The row being pointed at: its tile lights up with a small tilt, and its arrow leans out. A logo keeps its
+     own colours, so its tile turns white rather than violet. */
+  .email-menu li > :is(a, button):is(:hover, :focus-visible) .email-menu-tile,
+  .email-menu [data-copied] .email-menu-tile {
+    color: #f7f5fa;
+  }
+  .email-menu li > :is(a, button):is(:hover, :focus-visible) .email-menu-tile::before,
+  .email-menu [data-copied] .email-menu-tile::before {
+    background: var(--accent);
+    transform: rotate(-6deg);
+  }
+  .email-menu li > a:is(:hover, :focus-visible) .email-menu-tile[data-logo]::before {
+    background: #f7f5fa;
+  }
+  .email-menu-arrow {
+    width: 0.875rem;
+    height: 0.875rem;
+    flex: none;
+    color: var(--ink-soft);
+    transition:
+      transform 220ms var(--ease-out),
+      color 160ms var(--ease-out);
+  }
+  .email-menu li > a:is(:hover, :focus-visible) .email-menu-arrow {
+    color: var(--ink);
+    transform: translate(2px, -2px);
+  }
+
+  /* Copying: the copy icon gives way to a check that pops in, and the label rolls over to "Copied". */
+  .email-menu-copy {
+    transition:
+      opacity 120ms var(--ease-out),
+      transform 200ms var(--ease-out);
+  }
+  .email-menu-check {
+    opacity: 0;
+    transform: scale(0.4);
+    transition:
+      opacity 160ms var(--ease-out),
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .email-menu [data-copied] .email-menu-copy {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  .email-menu [data-copied] .email-menu-check {
+    opacity: 1;
+    transform: none;
+  }
+  /* Padded past the line so descenders are not clipped; the negative margin keeps the row's height. */
+  .email-menu-roll {
+    display: grid;
+    overflow: hidden;
+    padding-block: 0.2em;
+    margin-block: -0.2em;
+  }
+  .email-menu-roll > * {
+    grid-area: 1 / 1;
+    transition: transform 340ms var(--ease-out);
+  }
+  .email-menu-roll > :last-child {
+    transform: translateY(140%);
+  }
+  .email-menu [data-copied] .email-menu-roll > :first-child {
+    transform: translateY(-140%);
+  }
+  .email-menu [data-copied] .email-menu-roll > :last-child {
+    transform: none;
+  }
+
+  /* Every phone has a mail app, and webmail compose links are clumsy there: the mail app goes first. */
+  @media (pointer: coarse) {
+    .email-menu [data-mail-app] {
+      order: -1;
+    }
+  }
+  /* The esc key is a mouse-and-keyboard hint. */
+  @media (hover: none) {
+    .email-menu-esc {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .email-menu,
+    .email-menu *,
+    .email-menu *::before {
+      transition-duration: 0s !important;
+      transition-delay: 0s !important;
+    }
+    .email-menu[data-open] .email-menu-caret {
+      animation: none;
+    }
+  }
+
   /* Fine grain over the whole page, about 4%. */
   .grain {
     pointer-events: none;

@@ -15,6 +15,8 @@ import HomeMotion from '@/components/motion/HomeMotion'
 export default function Home() {
   return (
     <>
+      {/* The hero's grid. It comes before the stack's canvas, so the stack and the hero are drawn over it. */}
+      <div aria-hidden="true" className="dashed-grid pointer-events-none absolute inset-x-0 top-0 h-[100svh]" />
       <StackLayer />
       <Hero />
       <About />
