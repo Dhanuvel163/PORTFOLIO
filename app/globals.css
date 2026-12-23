@@ -493,6 +493,18 @@
     }
   }
   /*
+    A word of a fact's line as the stack passes behind it (About, wide screens): it waits in the soft ink,
+    takes on the stack's violet at the top of its hop (--flash, which rises and falls) and lands in the full
+    ink (--passed, 0 to 1). The hop itself is a transform, set from script.
+  */
+  .fact-word {
+    color: color-mix(
+      in srgb,
+      var(--accent-ink) calc(var(--flash, 0) * 85%),
+      color-mix(in srgb, var(--ink) calc(var(--passed, 0) * 100%), var(--ink-soft))
+    );
+  }
+  /*
     The loops. They are attached only while their part of the page is on screen (About sets data-live),
     since a running or even a paused CSS animation keeps its element on a layer of its own.
   */
@@ -743,6 +755,27 @@
     }
   }
 
+  /*
+    The header's scrim. Past the top of the page the header comes back on the way up over whatever is
+    scrolling by, so it brings a fade of the ground with it (Header sets data-scrim) and the page dims out
+    just before it meets the logo and the links. The ground itself, no blur, solid behind the logo and
+    running a little past the header's foot, so nothing ends on a hard line. At the very top it stays clear,
+    as the hero is set around the header.
+  */
+  .site-header::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -1.5rem;
+    z-index: -1;
+    background: linear-gradient(to bottom, var(--bg) 60%, transparent);
+    opacity: 0;
+    transition: opacity 180ms var(--ease-out);
+    pointer-events: none;
+  }
+  .site-header[data-scrim]::before {
+    opacity: 1;
+  }
+
   /* Logo "D_": the hero's heavy D and a violet terminal cursor.
      The cursor blinks four times on load (under five seconds, so it needs no pause control),
      then rests solid, and blinks again while the logo is hovered or focused. */
@@ -780,14 +813,24 @@
     }
   }
 
-  /* patterncraft-style masked grid. Used once, behind the product act. */
+  /* patterncraft-style masked grid. Used once, behind the product act. It centres on the product's window and
+     fades out before the text, so the copy and the stack's rules sit on plain paper. --at is the window's place
+     in the section and --fade the size of the patch: on a phone the window sits under the text. */
   .masked-grid {
+    --at: 50% 80%;
+    --fade: 85% 34%;
     background-image:
       linear-gradient(to right, var(--line) 1px, transparent 1px),
       linear-gradient(to bottom, var(--line) 1px, transparent 1px);
     background-size: 56px 56px;
-    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 40%, transparent 100%);
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 40%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse var(--fade) at var(--at), #000 30%, transparent 100%);
+    mask-image: radial-gradient(ellipse var(--fade) at var(--at), #000 30%, transparent 100%);
+  }
+  @media (min-width: 1000px) {
+    .masked-grid {
+      --at: 71% 48%;
+      --fade: 40% 68%;
+    }
   }
 
   /*
@@ -850,6 +893,25 @@
     .skills-grid {
       --at: 30% 50%;
       --fade: 50% 65%;
+    }
+  }
+  /* Under a mouse, a tool's logo (Skills, CoverAI) hops and tips when the pointer comes onto its cell, GitHub's
+     mark on CoverAI's source link tips the same way and Chrome's mark on its extension button spins round once,
+     all on the soft in-and-out curve of the page's other playful rolls; each settles back the same way. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .tool-logo,
+    .tool-mark,
+    .spin-mark {
+      transition: transform 600ms cubic-bezier(0.65, 0, 0.35, 1);
+    }
+    li:hover > [data-tool] > .tool-logo {
+      transform: translateY(-3px) rotate(-10deg) scale(1.15);
+    }
+    a:hover > .tool-mark {
+      transform: rotate(-12deg) scale(1.12);
+    }
+    a:hover > .spin-mark {
+      transform: rotate(360deg);
     }
   }
 

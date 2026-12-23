@@ -11,10 +11,11 @@ import { PlatformBadges, ProjectFan, StatusPill } from './FactArt'
   The statement lights up word by word as it crosses the viewport. A word that names a layer of
   the stack takes the accent while it is being read, the small piece of UI set before it grows in,
   and the 3D stack lights that same layer.
-  The facts carry the scrub on: each rule draws across and its term lights up, with a piece of
-  product UI beside each term. Where the stack waits beside them (wide screens), their lines wait
-  for it: as the skills act rises, the stack sets off for it, passes behind them and lights them as
-  it goes. On phones it arrives from above the screen instead, so each line lights with its row.
+  The facts carry the scrub on: each rule draws across and its term and line light up, with a piece
+  of product UI beside each term. Where the stack waits beside them (wide screens), it then plays
+  with their lines: as the skills act rises, the stack sets off for it and passes behind them, and
+  each word hops as it goes over, catching the stack's violet and landing brighter than it waited.
+  On phones the stack arrives from above the screen instead, so the lines only light with their rows.
 */
 
 const FACTS = [
@@ -39,10 +40,11 @@ const PART_TO: Record<string, gsap.TweenVars> = {
   chart: { clipPath: 'inset(0% 0% 0% 0%)' },
 }
 
-// The fact lines light behind the stack: each word starts SWEEP_LEAD of the stack's trip before the
-// stack's middle reaches it, and takes SWEEP_SOFT of the trip to light.
+// The fact lines play behind the stack: each word starts SWEEP_LEAD of the stack's trip before the
+// stack's middle reaches it, takes SWEEP_SOFT of the trip to hop, and rises HOP% of its height.
 const SWEEP_LEAD = 0.06
 const SWEEP_SOFT = 0.12
+const HOP = 38
 
 // The status pill's label roll, as the hero's button does it.
 const ROLL = { duration: 0.45, ease: 'power3.out', overwrite: true }
@@ -151,37 +153,42 @@ export default function About() {
           })
         }
 
-        // Facts: the rule draws across, then the term lights up, and its line too where it does not wait
-        // for the stack (below).
+        // Facts: the rule draws across, then the term lights up and its line after it, so each line can be
+        // read while its row is on screen.
         root.querySelectorAll<HTMLElement>('[data-fact]').forEach((row) => {
           gsap
             .timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: row, start: 'top 94%', end: 'top 64%', scrub: true } })
             .fromTo(row, { '--rule': 0 }, { '--rule': 1, duration: 1 }, 0)
-            .fromTo(row.querySelectorAll(wide ? 'dt' : 'dt, dd'), { opacity: 0.16 }, { opacity: 1, duration: 0.6, stagger: 0.2 }, 0.2)
+            .fromTo(row.querySelectorAll('dt, dd'), { opacity: 0.16 }, { opacity: 1, duration: 0.6, stagger: 0.2 }, 0.2)
         })
 
         /*
-          The fact lines light as the 3D stack passes behind them. While the skills act rises by one screen
+          The fact lines play as the 3D stack passes behind them. While the skills act rises by one screen
           (the same span HomeMotion feeds the stack as skillsIn), the stack moves in a straight line from its
-          About pose to its Skills pose, so against the page it runs down and across through the facts. Each
-          word rises into place and lights as that line reaches it, and goes back out if the page goes back.
+          About pose to its Skills pose, so against the page it runs down and across through the facts. As
+          that line reaches each word, the word hops, takes on the stack's violet at the top of the hop and
+          lands in the ink (.fact-word), and it all plays back if the page goes back.
         */
         const sweep = self.add('sweep', () => {
           const skills = document.getElementById('skills')
           const lines = root.querySelectorAll<HTMLElement>('[data-fact] dd')
           if (!skills || !lines.length) return
-          const split = SplitText.create(lines, { type: 'words' })
+          const split = SplitText.create(lines, { type: 'words', wordsClass: 'fact-word' })
           const words = split.words as HTMLElement[]
-          const setOpacity = words.map((word) => gsap.quickSetter(word, 'opacity') as (v: number) => void)
           const setRise = words.map((word) => gsap.quickSetter(word, 'yPercent') as (v: number) => void)
           let at = words.map(() => 0)
+          // Where each word last was, so only the words the stack is passing are touched.
+          const last = words.map(() => -1)
 
           const paint = (trip: number) =>
-            words.forEach((_, i) => {
+            words.forEach((word, i) => {
               const k = gsap.utils.clamp(0, 1, (trip - at[i]) / SWEEP_SOFT)
-              const lit = 1 - (1 - k) ** 3
-              setOpacity[i](0.16 + 0.84 * lit)
-              setRise[i](55 * (1 - lit))
+              if (k === last[i]) return
+              last[i] = k
+              const arc = Math.sin(Math.PI * k)
+              setRise[i](-HOP * arc)
+              word.style.setProperty('--flash', arc.toFixed(3))
+              word.style.setProperty('--passed', k.toFixed(3))
             })
 
           // Where along the stack's trip each word sits: the stack's middle on the page as the act starts to
@@ -195,11 +202,13 @@ export default function About() {
             const ay = start + ((1 - poses.about.fy) / 2) * h
             const dx = ((1 + poses.skills.fx) / 2) * w - ax
             const dy = end + ((1 - poses.skills.fy) / 2) * h - ay
+            // Measured at rest, so every word is painted afresh after.
             gsap.set(words, { yPercent: 0 })
+            last.fill(-1)
             at = words.map((word) => {
               const r = word.getBoundingClientRect()
               const t = ((r.left + r.width / 2 - ax) * dx + (r.top + window.scrollY + r.height / 2 - ay) * dy) / (dx * dx + dy * dy)
-              // Nothing lights before the stack sets off, and everything has by the time it arrives.
+              // Nothing hops before the stack sets off, and everything has by the time it arrives.
               return gsap.utils.clamp(0, 1 - SWEEP_SOFT, t - SWEEP_LEAD)
             })
           }

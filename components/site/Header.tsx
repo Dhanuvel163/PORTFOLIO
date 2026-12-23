@@ -12,21 +12,57 @@ const NAV = [
   { label: 'Contact', id: 'contact' },
 ]
 
+// From the top of the page the header leaves with it: it slides up and fades in step with the scroll and is
+// gone this far down, before the hero's portrait can reach the logo. Back up the page it glides in again,
+// clear over the hero it was set with, and further down with its scrim (globals.css).
+const TOP_BAND = 160
+// Far enough up to take the scrim's tail, which runs past the header's foot, off the screen too.
+const AWAY = -135
+
 export default function Header() {
   const pathname = usePathname()
   const onHome = pathname === '/'
   const ref = useRef<HTMLElement>(null)
 
-  // Hide on the way down, return on the way up. Transform only.
+  // Leave on the way down, return on the way up. Transform and opacity only. Past the top band the scrim
+  // comes back with it, so what scrolls under the header never runs into the logo or the links.
   useGSAP(() => {
     const el = ref.current
     if (!el) return
-    const show = gsap.quickTo(el, 'yPercent', { duration: 0.35, ease: 'power3.out' })
-    ScrollTrigger.create({
+    // Each eases toward where the scroll puts it, so the header keeps close to the page and never jumps.
+    const toY = gsap.quickTo(el, 'yPercent', { duration: 0.5, ease: 'power3.out' })
+    const toOpacity = gsap.quickTo(el, 'opacity', { duration: 0.5, ease: 'power3.out' })
+    // 0 is on show, 1 is gone. Only a change is passed on.
+    let away = 0
+    const place = (next: number) => {
+      if (next === away) return
+      away = next
+      toY(AWAY * next)
+      toOpacity(1 - next)
+    }
+    const st = ScrollTrigger.create({
       start: 0,
       end: 'max',
-      onUpdate: (self) => show(self.direction === 1 && self.scroll() > 160 ? -110 : 0),
+      onUpdate: (self) => {
+        const y = self.scroll()
+        const down = self.direction === 1
+        // Clamped, so a phone's bounce at the very top leaves the header be.
+        place(down ? gsap.utils.clamp(0, 1, y / TOP_BAND) : 0)
+        // The scrim arrives with the header when it comes back part way down the page. On the way down the
+        // header has already gone by the end of the top band, and in the band it is clear.
+        if (y <= TOP_BAND) el.removeAttribute('data-scrim')
+        else if (!down) el.setAttribute('data-scrim', '')
+      },
+      // On load the header shows wherever the page lands (a link to a section, a reload).
+      onRefresh: (self) => el.toggleAttribute('data-scrim', self.scroll() > TOP_BAND),
     })
+    // A keyboard reaching the logo or the links brings the header back wherever the page is.
+    const back = () => {
+      place(0)
+      el.toggleAttribute('data-scrim', st.scroll() > TOP_BAND)
+    }
+    el.addEventListener('focusin', back)
+    return () => el.removeEventListener('focusin', back)
   }, [pathname])
 
   const onAnchor = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
@@ -37,7 +73,7 @@ export default function Header() {
   }
 
   return (
-    <header ref={ref} className="wrap fixed inset-x-0 top-0 z-50 flex items-center justify-between py-4 text-ink 750:py-6">
+    <header ref={ref} className="site-header wrap fixed inset-x-0 top-0 z-50 flex items-center justify-between py-4 text-ink 750:py-6">
       {/* Same height as the old badge, so the header keeps its size. */}
       <Link
         href="/"
