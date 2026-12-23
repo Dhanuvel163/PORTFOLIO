@@ -2,20 +2,47 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRef } from 'react'
-import { gsap, useGSAP } from '@/lib/gsap'
+import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap'
 import { scrollToTarget } from '@/lib/lenis'
 import projects from '../projects/data.json'
 
 /*
   Act 4, Range. Device: pan.
   Desktop: the section pins and the rail travels sideways, one pixel of rail per pixel of scroll.
+  The cards hang from their top edge, like prints on a line: they lean back while the rail moves, swing
+  through when it stops, and swing when a mouse brushes across them. A hovered card lifts and its
+  window's lights come on. The count rolls like an odometer.
   Each site fills its card as a browser window; the app and the archive card stand on dark plates.
-  Phones and reduced motion: a native swipe rail with snap points.
+  Phones and reduced motion: a native swipe rail with snap points, and cards that hang still.
   The ground turns light as this act arrives (see HomeMotion).
 */
 
 const featured = projects.filter((p) => p.starred)
 const pad = (n: number) => String(n).padStart(2, '0')
+const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+// The filmstrip: the gap between its pictures (px, Tailwind gap-1) and how lit a picture out of view is.
+const THUMB_GAP = 4
+const DIM = 0.5
+
+// The browser bar's three dots take the usual window colours while their card is hovered.
+const LIGHTS = ['#ff5f57', '#febc2e', '#28c840']
+
+/*
+  The swing. Each card is a damped spring around its lean: LEAN degrees per px/s of rail speed, easing
+  off toward MAX_LEAN for fast scrolls. While the rail slows, the slowing pushes it on (PUSH deg/s² per
+  px/s²), so a hanging card's foot swings through when its rail stops. A mouse moving across a card pushes
+  it by BRUSH deg/s per px moved. Neighbours get different stiffness, so they fall out of step the way real
+  ones would. Under-damped: it swings through and settles. No card turns further than MAX_TURN.
+*/
+const LEAN = 0.0026
+const MAX_LEAN = 3
+const PUSH = 0.03
+const BRUSH = 0.07
+const STIFFNESS = [54, 62, 70]
+const DAMPING = 3.6
+const MAX_TURN = 6
+// The first cards come in still swinging, as if just hung (deg/s).
+const HUNG = [22, -17, 13]
 const domainOf = (link: string) => new URL(link).hostname.replace(/^www\./, '')
 const isStoreLink = (link: string) => /apps\.apple\.com|play\.google\.com/.test(link)
 
@@ -38,11 +65,14 @@ function Arrow({ className = '' }: { className?: string }) {
   )
 }
 
+// A hovered card's picture lifts off its caption.
+const LIFT = 'transition-transform duration-500 ease-out motion-safe:group-hover:-translate-y-2'
+
 /* The dark stage every project stands on: violet glow from below and a faint grid. */
 function Plate({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
     <div
-      className={`relative overflow-hidden rounded-[clamp(14px,1.4vw,22px)] bg-[#141119] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06),0_30px_60px_-34px_rgba(20,6,40,0.55)] ${className}`}
+      className={`relative overflow-hidden rounded-[clamp(14px,1.4vw,22px)] bg-[#141119] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06),0_30px_60px_-34px_rgba(20,6,40,0.55)] ${LIFT} ${className}`}
     >
       <div
         aria-hidden="true"
@@ -71,8 +101,6 @@ function Plate({ children, className = '' }: { children: React.ReactNode; classN
 export default function Work() {
   const ref = useRef<HTMLElement>(null)
   const railRef = useRef<HTMLUListElement>(null)
-  const countRef = useRef<HTMLSpanElement>(null)
-  const barRef = useRef<HTMLSpanElement>(null)
 
   useGSAP(
     () => {
@@ -81,10 +109,32 @@ export default function Work() {
       if (!root || !rail) return
       const mm = gsap.matchMedia()
 
+      // The count's digits are strips of 0 to 9; each moves up by its digit and eases there (CSS).
+      // Along the filmstrip the frame slides with the rail, and each picture lights as the frame reaches it.
+      const digits = Array.from(root.querySelectorAll<HTMLElement>('[data-digit]'))
+      const strip = root.querySelector<HTMLElement>('[data-strip]')
+      const thumbs = Array.from(root.querySelectorAll<HTMLElement>('[data-jump]'))
+      const frame = root.querySelector<HTMLElement>('[data-frame]')
+      let shown = ''
+      let at = -1
       const setProgress = (p: number) => {
-        gsap.set(barRef.current, { scaleX: p })
-        if (countRef.current) countRef.current.textContent = pad(Math.round(p * (featured.length - 1)) + 1)
+        const next = p * (featured.length - 1)
+        if (Math.abs(next - at) < 0.002) return
+        at = next
+        if (frame) frame.style.transform = `translateX(calc(${at.toFixed(3)} * (100% + ${THUMB_GAP}px)))`
+        thumbs.forEach((thumb, i) => (thumb.style.opacity = (DIM + (1 - DIM) * Math.max(0, 1 - Math.abs(at - i))).toFixed(3)))
+        const count = pad(Math.round(at) + 1)
+        if (count === shown) return
+        shown = count
+        digits.forEach((column, i) => (column.style.transform = `translateY(${-Number(count[i]) * 10}%)`))
       }
+      // A click on a picture in the filmstrip goes to that project; each rail sets how.
+      let goTo = (_i: number) => {}
+      const jump = (e: MouseEvent) => {
+        const thumb = (e.target as Element).closest<HTMLElement>('[data-jump]')
+        if (thumb) goTo(Number(thumb.dataset.jump))
+      }
+      strip?.addEventListener('click', jump)
 
       mm.add('(min-width: 800px) and (prefers-reduced-motion: no-preference)', () => {
         const travel = () => Math.max(0, rail.scrollWidth - window.innerWidth)
@@ -122,6 +172,55 @@ export default function Work() {
           )
         })
 
+        // The swing (see the constants above). It reads the rail's own drawn speed, so it follows the
+        // smoothing of the pan, and it writes nothing while every card hangs still. A swinging card gets
+        // its own layer, so turning it never repaints the rail.
+        const cards = Array.from(rail.querySelectorAll<HTMLElement>('[data-swing]'))
+        const swing = cards.map((_, i) => ({ angle: 0, spin: 0, stiffness: STIFFNESS[i % STIFFNESS.length] }))
+        let lastX = gsap.getProperty(rail, 'x') as number
+        let speed = 0
+        const step = (_time: number, deltaMs: number) => {
+          const dt = Math.min(deltaMs, 40) / 1000
+          if (dt <= 0) return
+          const x = gsap.getProperty(rail, 'x') as number
+          const moved = x - lastX
+          lastX = x
+          // A refresh can move the rail in one jump, which is not motion.
+          const before = speed
+          speed += ((Math.abs(moved) > 400 ? 0 : moved / dt) - speed) * Math.min(1, dt * 14)
+          // Moving left (scrolling on), a hanging card's foot trails to the right: a turn to the left.
+          // Slowing down from that pushes the foot on to the left: a turn to the right.
+          const push = Math.abs(speed) < Math.abs(before) ? ((speed - before) / dt) * PUSH : 0
+          const lean = MAX_LEAN * Math.tanh((speed * LEAN) / MAX_LEAN)
+          swing.forEach((s, i) => {
+            if (s.angle === 0 && s.spin === 0 && Math.abs(lean) < 0.01 && Math.abs(push) < 0.5) return
+            s.spin += (s.stiffness * (lean - s.angle) - DAMPING * s.spin + push) * dt
+            s.angle = gsap.utils.clamp(-MAX_TURN, MAX_TURN, s.angle + s.spin * dt)
+            // Under a fiftieth of a degree the foot moves less than a pixel: call it still.
+            const still = Math.abs(lean) < 0.01 && Math.abs(push) < 0.5 && Math.abs(s.angle) < 0.02 && Math.abs(s.spin) < 0.2
+            if (still) s.angle = s.spin = 0
+            cards[i].style.transform = still ? '' : `rotate(${s.angle.toFixed(3)}deg) translateZ(0)`
+          })
+        }
+        gsap.ticker.add(step)
+
+        // A mouse moving across a card pushes it the way it moves: to the right swings its foot right.
+        const brush = (e: PointerEvent) => {
+          if (e.pointerType !== 'mouse') return
+          const card = (e.target as Element).closest<HTMLElement>('[data-swing]')
+          const s = card ? swing[cards.indexOf(card)] : undefined
+          if (s) s.spin -= gsap.utils.clamp(-60, 60, e.movementX) * BRUSH
+        }
+        rail.addEventListener('pointermove', brush)
+
+        // As the act arrives, the first cards come in still swinging, as if just hung.
+        ScrollTrigger.create({
+          trigger: root,
+          start: 'top 70%',
+          once: true,
+          onEnter: () => HUNG.forEach((kick, i) => swing[i] && (swing[i].spin += kick)),
+        })
+
         // A focused link inside a transformed rail never scrolls into view on its own.
         // Move the page to the scroll position that brings it on screen.
         const onFocus = (e: FocusEvent) => {
@@ -132,7 +231,18 @@ export default function Work() {
           scrollToTarget(st.start + (st.end - st.start) * t)
         }
         rail.addEventListener('focusin', onFocus)
-        return () => rail.removeEventListener('focusin', onFocus)
+        // The filmstrip glides the page to the point of the pan where that project is the count.
+        goTo = (i) => {
+          const st = tween.scrollTrigger
+          if (st) scrollToTarget(st.start + ((st.end - st.start) * i) / (featured.length - 1))
+        }
+        return () => {
+          goTo = () => {}
+          gsap.ticker.remove(step)
+          rail.removeEventListener('pointermove', brush)
+          rail.removeEventListener('focusin', onFocus)
+          cards.forEach((card) => (card.style.transform = ''))
+        }
       })
 
       // Native swipe rail: the counter follows the rail's own scroll.
@@ -143,7 +253,15 @@ export default function Work() {
         }
         onScroll()
         rail.addEventListener('scroll', onScroll, { passive: true })
-        return () => rail.removeEventListener('scroll', onScroll)
+        goTo = (i) => {
+          const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          const left = ((rail.scrollWidth - rail.clientWidth) * i) / (featured.length - 1)
+          rail.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' })
+        }
+        return () => {
+          goTo = () => {}
+          rail.removeEventListener('scroll', onScroll)
+        }
       })
 
       mm.add('(prefers-reduced-motion: no-preference)', () => {
@@ -156,6 +274,8 @@ export default function Work() {
           scrollTrigger: { trigger: root, start: 'top 70%', once: true },
         })
       })
+
+      return () => strip?.removeEventListener('click', jump)
     },
     { scope: ref },
   )
@@ -169,19 +289,66 @@ export default function Work() {
             Selected work
           </h2>
 
-          <div data-in className="flex items-center gap-8 pb-[0.6em]">
-            <div className="hidden items-center gap-4 text-sm tabular-nums text-ink-soft 500:flex" aria-hidden="true">
-              <span ref={countRef} className="text-ink">
-                01
+          <div data-in className="flex items-center gap-7 pb-[0.6em]">
+            {/*
+              The rail in small: the count, then each project's picture, with a frame that slides along as the rail
+              does. Hidden from assistive tech, which has the cards themselves; with a mouse, a picture is a shortcut.
+            */}
+            <div className="hidden items-center gap-3.5 text-sm tabular-nums 500:flex" aria-hidden="true">
+              <span className="inline-flex select-none font-medium text-ink">
+                {pad(1)
+                  .split('')
+                  .map((digit, place) => (
+                    <span key={place} className="h-[1lh] overflow-hidden">
+                      <span
+                        data-digit
+                        className="flex flex-col transition-transform duration-500 ease-out motion-reduce:transition-none"
+                        style={{ transform: `translateY(${-Number(digit) * 10}%)` }}
+                      >
+                        {DIGITS.map((d) => (
+                          <span key={d}>{d}</span>
+                        ))}
+                      </span>
+                    </span>
+                  ))}
               </span>
-              <span className="relative h-px w-[clamp(5rem,9vw,9rem)] overflow-hidden bg-line">
-                <span ref={barRef} className="absolute inset-0 origin-left scale-x-0 bg-ink" />
+              <span data-strip className="relative flex gap-1 [--thumb:clamp(16px,1.5vw,28px)]">
+                {featured.map((project, i) => (
+                  <button
+                    key={project.title}
+                    type="button"
+                    tabIndex={-1}
+                    data-jump={i}
+                    className="relative aspect-[16/10] w-[var(--thumb)] overflow-hidden rounded-[3px] bg-white shadow-[0_0_0_1px_rgba(20,6,40,0.12)] transition-opacity duration-150 ease-out hover:!opacity-100"
+                    style={{ opacity: i ? DIM : 1 }}
+                  >
+                    {isStoreLink(project.actions[0].link) ? (
+                      <span className="absolute inset-0 grid place-items-center bg-[#141119]">
+                        <Image src={project.image} alt="" width={20} height={20} className="h-[64%] w-auto rounded-[24%]" />
+                      </span>
+                    ) : (
+                      <Image src={project.image} alt="" fill sizes="28px" className="object-cover object-top" />
+                    )}
+                  </button>
+                ))}
+                <span
+                  data-frame
+                  className="pointer-events-none absolute left-0 top-0 aspect-[16/10] w-[var(--thumb)] rounded-[3px] shadow-[0_0_0_2px_var(--bg),0_0_0_3.5px_var(--ink)]"
+                />
               </span>
-              <span>{pad(featured.length)}</span>
             </div>
-            <Link href="/projects" className="btn btn-ghost group">
+            <Link href="/projects" className="btn btn-ghost btn-arrow group relative">
               All {projects.length} projects
-              <Arrow className="transition-transform duration-200 ease-out group-hover:rotate-45" />
+              <span className="btn-arrow-dot bg-ink text-canvas">
+                <Arrow />
+              </span>
+              {/* The hover fill: the same button in the other colours, opened from the arrow's circle. */}
+              <span aria-hidden="true" className="btn-fill">
+                All {projects.length} projects
+                <span className="btn-arrow-dot bg-violet text-white">
+                  <Arrow className="transition-transform duration-200 ease-out group-hover:rotate-45 group-focus-visible:rotate-45" />
+                </span>
+              </span>
             </Link>
           </div>
         </div>
@@ -204,7 +371,7 @@ export default function Work() {
                 data-in={i < 3 ? '' : undefined}
                 className="w-[var(--card)] shrink-0 snap-start"
               >
-                <a href={action.link} target="_blank" rel="noopener noreferrer" className="group block">
+                <a href={action.link} target="_blank" rel="noopener noreferrer" data-swing className="group block origin-top">
                   {app ? (
                     // An app ships as an icon, not a page: stand it in the middle of a dark plate.
                     <Plate className="aspect-[16/10]">
@@ -219,10 +386,17 @@ export default function Work() {
                     </Plate>
                   ) : (
                     // A site fills its card edge to edge, framed only by a slim browser bar.
-                    <div className="flex aspect-[16/10] flex-col overflow-hidden rounded-[clamp(14px,1.4vw,22px)] bg-white shadow-[0_0_0_1px_rgba(20,6,40,0.08),0_30px_60px_-34px_rgba(20,6,40,0.55)]">
+                    <div
+                      className={`flex aspect-[16/10] flex-col overflow-hidden rounded-[clamp(14px,1.4vw,22px)] bg-white shadow-[0_0_0_1px_rgba(20,6,40,0.08),0_30px_60px_-34px_rgba(20,6,40,0.55)] ${LIFT}`}
+                    >
                       <div className="flex h-[clamp(20px,1.9vw,30px)] shrink-0 items-center gap-[3px] border-b border-black/[0.06] bg-[#f4f2f7] px-[2.2%]">
-                        {[0, 1, 2].map((d) => (
-                          <span key={d} className="h-[clamp(4px,0.42vw,7px)] w-[clamp(4px,0.42vw,7px)] rounded-full bg-black/[0.14]" />
+                        {LIGHTS.map((color, d) => (
+                          <span key={color} className="relative h-[clamp(4px,0.42vw,7px)] w-[clamp(4px,0.42vw,7px)] rounded-full bg-black/[0.14]">
+                            <span
+                              className="absolute inset-0 rounded-full opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100"
+                              style={{ backgroundColor: color, transitionDelay: `${d * 45}ms` }}
+                            />
+                          </span>
                         ))}
                         <span className="mx-auto flex items-center gap-1 rounded-full bg-white px-[clamp(6px,0.8vw,12px)] py-[1px] text-[clamp(7px,0.66vw,11px)] text-black/45 shadow-[0_0_0_1px_rgba(0,0,0,0.05)]">
                           <svg aria-hidden="true" viewBox="0 0 10 12" className="h-[0.9em] w-[0.9em]" fill="currentColor">
@@ -269,7 +443,7 @@ export default function Work() {
           })}
 
           <li className="w-[calc(var(--card)*0.62)] shrink-0 snap-start">
-            <Link href="/projects" className="group block">
+            <Link href="/projects" data-swing className="group block origin-top">
               <Plate className="flex h-[calc(var(--card)*0.625)] flex-col justify-between p-[clamp(1.25rem,2vw,2rem)]">
                 <span className="relative text-sm tabular-nums text-white/50">{pad(projects.length)} in the archive</span>
                 <span className="relative flex items-end justify-between gap-4">

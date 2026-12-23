@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { stack, LAYERS, SKILLS_OPEN_END, activeLayerFloat } from '@/lib/stack'
+import { stack, LAYERS, SKILLS_OPEN_END, activeLayerFloat, isStackMobile, stackPoses, type Pose } from '@/lib/stack'
 import { createStackKit, labelFontLoaded, PALETTE, PILLAR_SPOTS, SLAB, SLAB_REACH, type Slab } from './slabs'
 
 /*
@@ -18,16 +18,6 @@ import { createStackKit, labelFontLoaded, PALETTE, PILLAR_SPOTS, SLAB, SLAB_REAC
   frame. The page stays smooth while the stack loads, and nothing stalls the first
   time the stack opens.
 */
-
-type Pose = {
-  fx: number // x as a fraction of the visible half width
-  fy: number // y as a fraction of the visible half height
-  scale: number
-  rotY: number
-  tiltX: number
-  explode: number // 0 compact, 1 fully open
-  sway: number // idle sway amount
-}
 
 const COMPACT_PITCH = 0.48
 const FOV = 30
@@ -56,23 +46,6 @@ function mixPose(a: Pose, b: Pose, t: number): Pose {
     tiltX: lerp(a.tiltX, b.tiltX, t),
     explode: lerp(a.explode, b.explode, t),
     sway: lerp(a.sway, b.sway, t),
-  }
-}
-
-function posesFor(mobile: boolean, fit: number) {
-  if (mobile) {
-    return {
-      hero: { fx: 0, fy: 0.3, scale: fit, rotY: 0.62, tiltX: 0.55, explode: 0, sway: 1 },
-      about: { fx: 0.2, fy: 1.9, scale: fit * 0.8, rotY: 1.9, tiltX: 0.3, explode: 0.3, sway: 0 },
-      skills: { fx: 0, fy: 0.5, scale: fit * 0.8, rotY: 0.78, tiltX: 0.45, explode: 0, sway: 0 },
-      contact: { fx: 0, fy: 0.5, scale: fit * 0.8, rotY: 0.62, tiltX: 0.55, explode: 0, sway: 1 },
-    }
-  }
-  return {
-    hero: { fx: 0.5, fy: 0.18, scale: 1, rotY: 0.62, tiltX: 0.5, explode: 0, sway: 1 },
-    about: { fx: 0.62, fy: 0.26, scale: 0.72, rotY: 2.1, tiltX: 0.5, explode: 0.22, sway: 0.4 },
-    skills: { fx: -0.3, fy: -0.04, scale: 0.94, rotY: 0.78, tiltX: 0.42, explode: 0, sway: 0 },
-    contact: { fx: 0.52, fy: -0.06, scale: 1.05, rotY: 0.62, tiltX: 0.5, explode: 0, sway: 1 },
   }
 }
 
@@ -302,7 +275,7 @@ export class StackScene {
   resize() {
     const w = window.innerWidth
     const h = window.innerHeight
-    this.mobile = w < 800 || w / h < 0.9
+    this.mobile = isStackMobile(w, h)
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.mobile ? 1.5 : 2))
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
@@ -316,7 +289,7 @@ export class StackScene {
   private targetPose(): Pose {
     const p = stack.progress
     const fit = Math.min(1, (this.halfW * 2 * 0.82) / 3.9)
-    const poses = posesFor(this.mobile, fit)
+    const poses = stackPoses(this.mobile, fit)
 
     let pose = mixPose(poses.hero, poses.about, p.about)
     pose = mixPose(pose, poses.skills, p.skillsIn)

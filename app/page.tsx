@@ -4,6 +4,8 @@ import Skills from './_sections/skills/Skills'
 import Work from './_sections/work/Work'
 import Products from './_sections/products/products'
 import Contact from './_sections/contact/Contact'
+import SkillsBackdrop from './_sections/skills/SkillsBackdrop'
+import SectionBackdrop from '@/components/site/SectionBackdrop'
 import StackLayer from '@/components/stack/StackLayer'
 import HomeMotion from '@/components/motion/HomeMotion'
 
@@ -17,6 +19,11 @@ export default function Home() {
     <>
       {/* The hero's grid. It comes before the stack's canvas, so the stack and the hero are drawn over it. */}
       <div aria-hidden="true" className="dashed-grid pointer-events-none absolute inset-x-0 top-0 h-[100svh]" />
+      {/* The About section's crosshatch and the Skills section's grid, which must also come before the canvas. */}
+      <SectionBackdrop section="about">
+        <div className="about-hatch h-full" />
+      </SectionBackdrop>
+      <SkillsBackdrop />
       <StackLayer />
       <Hero />
       <About />
