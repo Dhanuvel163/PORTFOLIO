@@ -191,7 +191,7 @@ const STROKES = (() => {
       strokes.push({ at: t, line, col: 0, keys: index(['return']) })
     }
     for (let c = 0; c < text.length; c++) {
-      t += 0.032 + jitter(n++) * 0.036 + (text[c] === ' ' ? 0.018 : 0)
+      t += 0.028 + jitter(n++) * 0.03 + (text[c] === ' ' ? 0.018 : 0)
       strokes.push({ at: t, line, col: c + 1, keys: index(keysFor(text[c])) })
     }
   })
