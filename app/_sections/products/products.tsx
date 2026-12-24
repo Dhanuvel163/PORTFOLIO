@@ -14,9 +14,9 @@ import chrome from '../about/logos/chrome.svg'
   Act 5, Proof. Device: reveal.
   The product stands in a browser window, framed as the Work cards frame theirs. The window opens with a clip-path
   wipe as the page scrolls while the page in it settles from a slight zoom; then its address types itself in and
-  the extension's tile drops in front of it, tipping as it lands. Beside it the name rises letter by letter, and
+  the extension's card drops in front of it, tipping as it lands. Beside it the name rises letter by letter, and
   the web app's stack sits in a one-row table like the Skills section's, its rules drawing in and its logos popping.
-  Under a mouse the window faces the pointer and the tile, nearer, drifts further. Masked grid behind.
+  Under a mouse the window faces the pointer and the card, nearer, drifts further. Masked grid behind.
 */
 
 const [web, extension] = products
@@ -82,23 +82,23 @@ export default function Products() {
         tl.fromTo(frame, { clipPath: 'inset(100% -12% 0% -12%)' }, { clipPath: 'inset(-12% -12% -12% -12%)', duration: 1 })
           .fromTo(frame.querySelector('[data-shot]'), { scale: 1.18 }, { scale: 1, duration: 1.2 }, 0)
 
-        // The extension's tile drops in, tipping as it lands, once its place is on screen (the window's foot is
-        // open by then), and once the window is open its address types itself in. Both go back if the page is
-        // scrolled back up past them.
+        // The extension's card drops in, tipping as it lands, once its place is on screen (the window's foot is
+        // open by then), and Chrome's mark pops on its label as the stack's logos do; once the window is open its
+        // address types itself in. Both go back if the page is scrolled back up past them.
         const back = 'play none none reverse'
-        gsap.fromTo(
-          tile,
-          { autoAlpha: 0, y: 56, rotate: 8, scale: 0.9 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            rotate: 0,
-            scale: 1,
-            duration: 0.95,
-            ease: 'back.out(1.7)',
-            scrollTrigger: { trigger: root.querySelector('[data-float]'), start: 'top 88%', toggleActions: back },
-          },
-        )
+        gsap
+          .timeline({ scrollTrigger: { trigger: root.querySelector('[data-float]'), start: 'top 88%', toggleActions: back } })
+          .fromTo(
+            tile,
+            { autoAlpha: 0, y: 56, rotate: 8, scale: 0.9 },
+            { autoAlpha: 1, y: 0, rotate: 0, scale: 1, duration: 0.95, ease: 'back.out(1.7)' },
+          )
+          .fromTo(
+            tile.querySelector('[data-mark]'),
+            { scale: 0.3, rotate: -35 },
+            { scale: 1, rotate: 0, duration: 0.7, ease: 'back.out(2.4)' },
+            0.4,
+          )
         gsap.fromTo(
           frame.querySelector('[data-url]'),
           { clipPath: 'inset(0% 100% 0% 0%)' },
@@ -133,7 +133,7 @@ export default function Products() {
         }
       })
 
-      // Under a mouse the window turns to face the pointer and the tile, nearer, drifts with it. Transform only.
+      // Under a mouse the window turns to face the pointer and the card, nearer, drifts with it. Transform only.
       mm.add('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
         const media = root.querySelector<HTMLElement>('[data-media]')
         const tilt = root.querySelector<HTMLElement>('[data-tilt]')
@@ -242,8 +242,9 @@ export default function Products() {
           )}
         </div>
 
-        {/* The web app in its window, and the extension's tile in front of its foot, flush with its right edge. */}
-        <div data-media className="group relative pb-[14%] 1000:col-span-7">
+        {/* The web app in its window, and the extension's card in front of its foot, set in from its right edge
+            so the drift under a mouse never takes it past that edge. */}
+        <div data-media className="group relative pb-[17%] 1000:col-span-7 1000:pb-[12%]">
           <div data-tilt>
             <div
               data-reveal="main"
@@ -278,13 +279,32 @@ export default function Products() {
               </div>
             </div>
           </div>
-          <div data-float className="absolute bottom-0 right-0 w-[46%] 1000:w-[40%]">
-            <div
+          {/* The extension's store tile, mounted in a white card and named under it as the About section names
+              it, with Chrome's mark. The tile is only 440px wide, so it is served as it is (not recompressed) and
+              shown at about the width a sharp screen can draw from it. The card leads where "Get the extension"
+              does, for a mouse; that button is the way there for keyboards and screen readers. Under a mouse
+              the mark spins round once, as the button's does, and the arrow steps toward where it leads. */}
+          <div data-float className="absolute bottom-0 right-[4%] w-[52%] 1000:w-[34%]">
+            <a
               data-reveal="side"
-              className="relative aspect-[440/280] overflow-hidden rounded-[clamp(10px,1vw,16px)] shadow-[0_0_0_1px_rgba(20,6,40,0.08),0_30px_60px_-30px_rgba(20,6,40,0.6)]"
+              href={extension.actions[0].link}
+              target="_blank"
+              rel="noopener noreferrer"
+              tabIndex={-1}
+              aria-hidden="true"
+              className="group/card block rounded-[clamp(12px,1.2vw,18px)] bg-white p-[clamp(4px,0.4vw,6px)] shadow-[0_0_0_1px_rgba(20,6,40,0.08),0_28px_56px_-24px_rgba(20,6,40,0.55)]"
             >
-              <Image src={extension.image} alt="CoverAI Chrome extension" fill sizes="(min-width: 1000px) 22vw, 42vw" className="object-cover" />
-            </div>
+              <span className="relative block aspect-[440/280] overflow-hidden rounded-[clamp(8px,0.8vw,12px)]">
+                <Image src={extension.image} alt="CoverAI Chrome extension" fill unoptimized className="object-cover" />
+              </span>
+              <span className="flex items-center gap-[0.55em] px-[0.45em] pb-[0.35em] pt-[0.7em] text-[clamp(0.7rem,0.8vw,0.85rem)] font-medium leading-none text-black/75">
+                <span className="spin-mark flex shrink-0">
+                  <Image data-mark src={chrome} alt="" className="h-[1.25em] w-[1.25em]" />
+                </span>
+                Chrome extension
+                <Arrow className="ml-auto h-[0.85em] w-[0.85em] text-black/40 transition-transform duration-150 ease-out group-hover/card:-translate-y-0.5 group-hover/card:translate-x-0.5" />
+              </span>
+            </a>
           </div>
         </div>
       </div>

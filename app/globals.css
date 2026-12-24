@@ -896,8 +896,9 @@
     }
   }
   /* Under a mouse, a tool's logo (Skills, CoverAI) hops and tips when the pointer comes onto its cell, GitHub's
-     mark on CoverAI's source link tips the same way and Chrome's mark on its extension button spins round once,
-     all on the soft in-and-out curve of the page's other playful rolls; each settles back the same way. */
+     mark on CoverAI's source link tips the same way and Chrome's mark on its extension button and card spins
+     round once, all on the soft in-and-out curve of the page's other playful rolls; each settles back the same
+     way. */
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .tool-logo,
     .tool-mark,
@@ -910,7 +911,7 @@
     a:hover > .tool-mark {
       transform: rotate(-12deg) scale(1.12);
     }
-    a:hover > .spin-mark {
+    a:hover .spin-mark {
       transform: rotate(360deg);
     }
   }

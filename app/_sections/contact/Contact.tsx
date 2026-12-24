@@ -2,6 +2,8 @@
 import { useRef, type CSSProperties } from 'react'
 import Image from 'next/image'
 import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap'
+import { CONTACT_BODY, CONTACT_SUBJECT } from '@/lib/contact'
+import { stack } from '@/lib/stack'
 import Magnetic from '@/components/motion/Magnetic'
 import EmailMenu, { EMAIL } from '@/components/site/EmailMenu'
 import github from './logos/github.svg'
@@ -13,9 +15,10 @@ import instagram from './logos/instagram.svg'
 
 /*
   Act 6, Resolution. Device: flow + magnet.
-  The ground turns dark again and the stack comes back whole beside one clear action.
-  The question ends in the logo's caret, waiting for the reply. The email, that one action, ends in an arrow
-  and rolls its letters over under a mouse; the networks are chips.
+  The ground turns dark again and the stack comes back whole beside one clear action, then folds into a laptop
+  whose screen shows the email that action starts (StackScene). The question ends in the logo's caret, waiting
+  for the reply. The email, that one action, ends in an arrow and rolls its letters over under a mouse, and the
+  laptop's send key lights while it is pointed at or focused; the networks are chips.
 */
 
 function Arrow({ className = '' }: { className?: string }) {
@@ -46,18 +49,6 @@ const SOCIALS = [
   { label: 'Instagram', href: 'https://www.instagram.com/dhanavel_____/', logo: instagram },
 ]
 
-// The email it starts, open to any of the reasons the section names; the hero's button starts a project email.
-const SUBJECT = 'Getting in touch via dhanavel.com'
-const BODY = [
-  'Hi Dhanavel,',
-  '',
-  'I came across your portfolio and wanted to get in touch.',
-  '',
-  "What it's about:",
-  '',
-  'Thanks,',
-].join('\n')
-
 export default function Contact() {
   const ref = useRef<HTMLElement>(null)
 
@@ -83,6 +74,16 @@ export default function Contact() {
           scrollTrigger: { trigger: root, start: 'top 45%', once: true },
         })
       })
+      // The laptop's send key lights while the email is pointed at or has focus.
+      const email = root.querySelector('.contact-email')
+      const on = () => (stack.mailHover = true)
+      const off = () => (stack.mailHover = false)
+      const events = [['pointerenter', on], ['pointerleave', off], ['focus', on], ['blur', off]] as const
+      events.forEach(([type, fn]) => email?.addEventListener(type, fn))
+      return () => {
+        events.forEach(([type, fn]) => email?.removeEventListener(type, fn))
+        off()
+      }
     },
     { scope: ref },
   )
@@ -103,7 +104,7 @@ export default function Contact() {
       </p>
       {/* Above the socials list, so the menu opening over it is too. */}
       <div data-in className="relative z-20 mt-10">
-        <EmailMenu subject={SUBJECT} body={BODY} showAddress={false} className="w-fit">
+        <EmailMenu subject={CONTACT_SUBJECT} body={CONTACT_BODY} showAddress={false} className="w-fit">
           {(trigger) => (
             <Magnetic strength={0.22}>
               {/* Named by its address: the letters below are drawn twice, for the roll. */}

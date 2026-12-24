@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { stack, LAYERS, SKILLS_OPEN_END, activeLayerFloat, isStackMobile, stackPoses, type Pose } from '@/lib/stack'
 import { createStackKit, labelFontLoaded, PALETTE, PILLAR_SPOTS, SLAB, SLAB_REACH, type Slab } from './slabs'
+import { createLaptop, laptopFontLoaded, type Laptop } from './laptop'
 
 /*
   "The Stack": five slabs, one per layer of a product (Interface, Intelligence,
@@ -12,6 +13,12 @@ import { createStackKit, labelFontLoaded, PALETTE, PILLAR_SPOTS, SLAB, SLAB_REAC
   Every frame the scene turns scroll progress (lib/stack.ts) into a target pose,
   eases the shown pose toward it, and renders. Poses are written as fractions of
   the visible half width and half height, so they hold at any screen size.
+
+  For the close (Contact) the stack folds into a thin laptop once it has come in
+  (see laptop.ts): the lower layers slide into the second, which becomes the base,
+  the top layer closes onto it as the lid; both thin down and tuck their hardware
+  away, the lid swings open, keys rise out of the base and the screen powers on
+  and types out the email. It unfolds again if the page leaves Contact.
 
   StackScene.create builds it in short slices with the main thread handed back in
   between, and compiles every shader and uploads every texture before the first
@@ -28,12 +35,44 @@ const RODS = (LAYERS.length - 1) * PILLAR_SPOTS.length
 /** Longest run of build work before the browser gets the main thread back. */
 const SLICE_MS = 8
 
+/** The layers that become the laptop's lid and base; the others slide into the base. */
+const LID = 0
+const BASE = 1
+/**
+ * The fold: how long it takes, the Contact progress that starts it and the one that undoes it, and the folded
+ * laptop in the stack's own space: the base's middle (y) and how far forward it comes (z), so the open laptop
+ * is centred on the stack's pivot; how thick the base and the lid end up, as shares of a slab; the gap the
+ * closed lid leaves over the base; and the lid's open angle (radians), square to the reader at the laptop
+ * pose's tilt.
+ */
+const FOLD = {
+  seconds: 1.9,
+  /** A beat for the stack to land before it starts to fold. */
+  hold: 0.25,
+  on: 0.88,
+  off: 0.6,
+  baseY: -1.06,
+  z: 0.34,
+  base: 0.45,
+  lid: 0.28,
+  gap: 0.006,
+  open: 1.86,
+}
+/** How high the closed lid's middle sits over the base's, at their thicknesses. */
+const lidRest = (baseScale: number, lidScale: number) => (SLAB.h / 2) * (baseScale + lidScale) + FOLD.gap
+/** How far the base's and the lid's own parts go into them as the laptop forms: the parts on their glass, and
+ *  their tops (bezel and glass), which go just under the chassis's top so the deck is one piece with it. */
+const TUCK = { deck: 0.3, top: 0.03, edge: 0.96 }
+
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const smoothstep = (a: number, b: number, v: number) => {
   const t = clamp01((v - a) / (b - a))
   return t * t * (3 - 2 * t)
 }
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+/** Ends a little past 1 and settles back, as the lid of a laptop does when it is pushed open. */
+const backOut = (t: number, s = 1.2) => 1 + (s + 1) * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2)
 
 function mixPose(a: Pose, b: Pose, t: number): Pose {
   if (t <= 0) return a
@@ -106,6 +145,19 @@ export class StackScene {
   private rods!: THREE.InstancedMesh
   private beads!: THREE.InstancedMesh
   private instance = new THREE.Matrix4()
+  private laptop!: Laptop
+  /** The base's and the lid's parts that sink into them as the laptop forms (the parts on their glass, and
+   *  their tops), with the height each stands at and how far it goes. */
+  private decks: { part: THREE.Object3D; y: number; depth: number }[] = []
+  /** The base's and the lid's seams, vents, lights and ports, which tuck into their sides as the laptop forms
+   *  (`all`: in from every side; otherwise in from the front only, so the base keeps its ports). */
+  private trims: { part: THREE.Object3D; all: boolean }[] = []
+  /** 0 the stack, 1 the open laptop; moves on its own clock once Contact starts or undoes it. */
+  private fold = 0
+  private folding = false
+  private folded = false
+  /** Scene time the fold may start at, once Contact has asked for it. */
+  private foldFrom = 0
 
   /**
    * Builds the scene without holding the main thread for long. Resolves to null, with
@@ -197,6 +249,22 @@ export class StackScene {
       this.slabs.push(slab)
     }
 
+    // The laptop's own parts, hidden until the close: keys, trackpad and hinge on the base, the screen under the lid.
+    await slicer.pace()
+    const laptop = (this.laptop = createLaptop(renderer.capabilities.getMaxAnisotropy(), this.slabs[BASE].chassis))
+    this.disposables.push(laptop)
+    laptop.lit.forEach((m) => (m.envMap = envMap))
+    this.slabs[BASE].group.add(laptop.deck)
+    this.slabs[LID].group.add(laptop.cover, laptop.screen)
+    for (const i of [LID, BASE]) {
+      this.slabs[i].group.children.forEach((part) => {
+        const { deck, trim } = part.userData
+        if (deck || trim === 'top') this.decks.push({ part, y: part.position.y, depth: deck ? TUCK.deck : TUCK.top })
+        else if (trim === 'seam' || trim === 'face') this.trims.push({ part, all: trim === 'seam' || i === LID })
+      })
+    }
+    if (!laptopFontLoaded()) document.fonts?.ready.then(() => laptop.redraw())
+
     // Light rods between neighbouring layers, with a bead of data riding each one. Each set is one
     // instanced draw. The rods share one colour and one opacity, so they blend the same in any order.
     await slicer.pace()
@@ -229,11 +297,9 @@ export class StackScene {
     await slicer.wait(Promise.all(compiled))
 
     // Upload the canvas textures now, spread over slices, rather than all inside the first frame.
-    for (const slab of this.slabs) {
-      for (const texture of slab.textures) {
-        renderer.initTexture(texture)
-        await slicer.pace()
-      }
+    for (const texture of [...this.slabs.flatMap((s) => s.textures), ...laptop.textures]) {
+      renderer.initTexture(texture)
+      await slicer.pace()
     }
 
     this.resize()
@@ -296,12 +362,18 @@ export class StackScene {
     pose = { ...pose, explode: Math.max(pose.explode * (1 - p.skillsIn), smoothstep(0, SKILLS_OPEN_END, p.skills)) }
     // Leave upward as the work act arrives, still open.
     pose = { ...pose, fy: pose.fy + smoothstep(0, 1, p.skillsOut) * 3.4, rotY: pose.rotY + p.skillsOut * 0.8 }
-    // Come back whole for the close.
+    // Come back whole for the close, then fold into the laptop.
     pose = mixPose(pose, poses.contact, smoothstep(0, 1, p.contact))
+    if (this.fold > 0) pose = mixPose(pose, poses.laptop, easeInOut(clamp01(this.fold / 0.8)))
     return pose
   }
 
   private targetAccent(i: number) {
+    // The laptop is graphite: the colour leaves the layers as they fold.
+    return this.layerAccent(i) * (1 - smoothstep(0, 0.35, this.fold))
+  }
+
+  private layerAccent(i: number) {
     const p = stack.progress
     // Intelligence carries the brand colour at rest; while the About statement names a layer, that one does.
     const idle = i === (stack.aboutLayer >= 0 ? stack.aboutLayer : 1) ? 1 : 0
@@ -319,6 +391,16 @@ export class StackScene {
   tick(dt: number) {
     const reduced = stack.reduced
     this.elapsed += dt
+    // The close: fold once the stack has come in for Contact, unfold (a little faster) if the page leaves it.
+    const contact = stack.progress.contact
+    if (contact >= FOLD.on && !this.folding) {
+      this.folding = true
+      this.foldFrom = this.elapsed + (this.fold > 0 ? 0 : FOLD.hold)
+    } else if (contact <= FOLD.off) this.folding = false
+    const step = dt / FOLD.seconds
+    if (reduced) this.fold = this.folding ? 1 : 0
+    else if (!this.folding) this.fold = Math.max(0, this.fold - step * 1.5)
+    else if (this.elapsed >= this.foldFrom) this.fold = Math.min(1, this.fold + step)
     const target = this.targetPose()
     const k = reduced ? 1 : 1 - Math.exp(-dt * 7)
     this.pose = mixPose(this.pose, target, k)
@@ -341,16 +423,39 @@ export class StackScene {
     )
 
     const mid = (LAYERS.length - 1) / 2
+    const fold = this.fold
+    // As the laptop forms, every layer gathers to the base's place (the lid to just above it), the gaps
+    // closing evenly so no layer passes another, around the stack's middle, while the base and the lid thin
+    // down; as the lid opens the laptop settles to where the open one is centred. The base's glass goes dark
+    // as it sinks.
+    const gather = easeInOut(smoothstep(0, 0.42, fold))
+    const rise = easeInOut(this.lidOpening(fold))
+    const thin = smoothstep(0.08, 0.34, fold)
+    const baseScale = lerp(1, FOLD.base, thin)
+    const lidScale = lerp(1, FOLD.lid, thin)
+    const lidY = lidRest(baseScale, lidScale)
+    const baseY = lerp(-lidY / 2, FOLD.baseY, rise)
+    const baseZ = lerp(0, FOLD.z, rise)
+    const baseDim = 1 - smoothstep(0.05, 0.3, fold)
     this.slabs.forEach((slab, i) => {
       const a = (this.accent[i] = lerp(this.accent[i], this.targetAccent(i), k))
-      slab.group.position.set(0, (mid - i) * pitch, a * 1.05 * pose.explode)
+      let y = (mid - i) * pitch
+      let z = a * 1.05 * pose.explode
+      if (fold > 0) {
+        y = lerp(y, baseY + (i === LID ? lidY : 0), gather)
+        z = lerp(z, baseZ, gather)
+      }
+      slab.group.position.set(0, y, z)
       slab.chassis.color.copy(PALETTE.graphite).lerp(PALETTE.violet, a)
+      const dim = i === BASE ? baseDim : 1
       slab.lit.forEach((l) => {
-        l.material.emissiveIntensity = lerp(l.rest, l.on, a)
+        l.material.emissiveIntensity = lerp(l.rest, l.on, a) * dim
         if (l.tint) l.material.color.copy(l.tint.rest).lerp(l.tint.on, a)
       })
       slab.led.color.copy(PALETTE.ledDim).lerp(PALETTE.ledOn, Math.max(a, 0.18))
     })
+    if (fold > 0) this.formLaptop(fold, dt, baseScale, lidScale)
+    else if (this.folded) this.clearLaptop()
 
     // Rods span from the top of each layer to the underside of the one above.
     const open = smoothstep(0.2, 0.6, pose.explode)
@@ -379,6 +484,75 @@ export class StackScene {
     const visible = Math.abs(this.root.position.y) - reach < this.halfH && Math.abs(this.root.position.x) - reach < this.halfW
     if (visible || this.wasVisible) this.renderer.render(this.scene, this.camera)
     this.wasVisible = visible
+  }
+
+  /** How far through its swing the lid is, 0 to 1, over its part of the fold. */
+  private lidOpening(fold: number) {
+    return clamp01((fold - 0.36) / 0.5)
+  }
+
+  /** The laptop part of the fold, after the layers have been placed for it. */
+  private formLaptop(fold: number, dt: number, baseScale: number, lidScale: number) {
+    this.folded = true
+    // The other layers shrink a little first, so none of their faces lies in one of the base's as they meet,
+    // flatten as they slide in, and are not drawn once inside it (before the lid lifts).
+    const shrink = lerp(1, 0.96, smoothstep(0, 0.18, fold))
+    const flatten = lerp(1, 0.3, smoothstep(0.08, 0.34, fold))
+    this.slabs.forEach((slab, i) => {
+      if (i === LID || i === BASE) return
+      slab.group.scale.set(shrink, flatten, shrink)
+      slab.group.visible = fold < 0.36
+    })
+    // The base's and the lid's own hardware goes into them: parts and tops sink, seams, vents, lights and the
+    // lid's ports tuck into the sides. What is left is plain metal for the laptop's own parts.
+    const tuck = smoothstep(0.04, 0.3, fold)
+    this.decks.forEach(({ part, y, depth }) => (part.position.y = y - depth * tuck))
+    const edge = lerp(1, TUCK.edge, tuck)
+    this.trims.forEach(({ part, all }) => {
+      part.scale.set(all ? edge : 1, 1, edge)
+      part.visible = tuck < 1
+    })
+    this.slabs[BASE].group.scale.set(1, baseScale, 1)
+
+    // The lid swings open about its back bottom edge (where the hinge would be), overshooting a touch before it
+    // settles.
+    const t = this.lidOpening(fold)
+    const phi = -FOLD.open * (t > 0 ? backOut(t) : 0)
+    const lid = this.slabs[LID].group
+    lid.scale.set(1, lidScale, 1)
+    const hy = (-SLAB.h / 2) * lidScale
+    const hz = -SLAB.d / 2
+    const c = Math.cos(phi)
+    const s = Math.sin(phi)
+    lid.position.y += hy - (hy * c - hz * s)
+    lid.position.z += hz - (hy * s + hz * c)
+    lid.rotation.x = phi
+
+    this.laptop.update({
+      fold,
+      dt,
+      baseScale,
+      lidScale,
+      turn: this.root.rotation.y,
+      mailHover: stack.mailHover,
+      reduced: stack.reduced,
+    })
+  }
+
+  /** Back to the stack exactly as it was before the fold. */
+  private clearLaptop() {
+    this.folded = false
+    this.slabs.forEach((slab) => {
+      slab.group.scale.set(1, 1, 1)
+      slab.group.visible = true
+    })
+    this.slabs[LID].group.rotation.x = 0
+    this.decks.forEach(({ part, y }) => (part.position.y = y))
+    this.trims.forEach(({ part }) => {
+      part.scale.set(1, 1, 1)
+      part.visible = true
+    })
+    this.laptop.reset()
   }
 
   private updateTags(pose: Pose) {

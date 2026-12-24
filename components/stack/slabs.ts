@@ -14,8 +14,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 export const SLAB = { w: 3.2, h: 0.28, d: 2.2 }
 const TOP = SLAB.h / 2 // chassis top surface
 const BEZEL_H = 0.022
-const GLASS_Y = TOP + BEZEL_H + 0.0008
-const GLASS = { w: SLAB.w - 0.22, d: SLAB.d - 0.22 }
+export const GLASS_Y = TOP + BEZEL_H + 0.0008
+export const GLASS = { w: SLAB.w - 0.22, d: SLAB.d - 0.22 }
 
 export const PALETTE = {
   graphite: new THREE.Color('#2b2833'),
@@ -50,7 +50,7 @@ function seeded(seed: number) {
 }
 
 /** Flat rounded rectangle lying in XZ, facing up, with UVs normalised to its own bounds. */
-function roundedPlane(w: number, d: number, r: number) {
+export function roundedPlane(w: number, d: number, r: number) {
   const s = new THREE.Shape()
   const x = -w / 2
   const y = -d / 2
@@ -71,7 +71,13 @@ function roundedPlane(w: number, d: number, r: number) {
   return g
 }
 
-type Part = { geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4 }
+/**
+ * `deck`: one of the layer's own parts standing on its glass (the stack's close sinks the base's into it).
+ * `trim`: the layer's own hardware, which the close tucks away when two layers become a laptop: the parting
+ * seam, the top (bezel and glass), and the front face's vents and lights with the side ports.
+ */
+type Trim = 'seam' | 'top' | 'face'
+type Part = { geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4; deck: boolean; trim?: Trim }
 
 /**
  * Bakes parts that share a material into one geometry, each with its transform applied, in order.
@@ -136,7 +142,7 @@ function bakeParts(parts: Part[]) {
   return merged
 }
 
-function canvasTexture(w: number, h: number, maxAniso: number) {
+export function canvasTexture(w: number, h: number, maxAniso: number) {
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
@@ -147,8 +153,15 @@ function canvasTexture(w: number, h: number, maxAniso: number) {
   return { ctx, tex }
 }
 
-function displayFont() {
+/** The page's display face (Archivo), for the engraved labels and the laptop's boot logo. */
+export function displayFont() {
   const v = getComputedStyle(document.documentElement).getPropertyValue('--font-display').trim()
+  return v || 'ui-sans-serif, system-ui, sans-serif'
+}
+
+/** The page's text face (Geist), for interface text drawn into textures. */
+export function bodyFont() {
+  const v = getComputedStyle(document.documentElement).getPropertyValue('--font-body').trim()
   return v || 'ui-sans-serif, system-ui, sans-serif'
 }
 
@@ -451,7 +464,7 @@ function makeMaterials() {
 }
 export type SharedMaterials = ReturnType<typeof makeMaterials>
 
-function litMaterial(map: THREE.Texture, color = '#06050a') {
+export function litMaterial(map: THREE.Texture, color = '#06050a') {
   // Black glass: keep the studio reflection low so it reads deep, not silver.
   return new THREE.MeshPhysicalMaterial({
     color,
@@ -503,13 +516,17 @@ export function createStackKit(renderer: THREE.WebGLRenderer, layerNames: readon
     // build): one draw call per material instead of one per vent, pin or port. Same triangles, same
     // materials, so the slab renders the same, at a fraction of the per-frame cost.
     const parts: Part[] = []
+    let onDeck = false
+    let trim: Trim | undefined
     const add = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, rotY = 0) => {
-      parts.push({ geometry: g, material: m, matrix: new THREE.Matrix4().makeRotationY(rotY).setPosition(x, y, z) })
+      parts.push({ geometry: g, material: m, matrix: new THREE.Matrix4().makeRotationY(rotY).setPosition(x, y, z), deck: onDeck, trim })
     }
 
     // chassis, parting seam, bezel and etched glass
     add(geo.body, chassis)
+    trim = 'seam'
     add(geo.seam, shared.seam, 0, -0.02, 0)
+    trim = 'top'
     add(geo.bezel, shared.bezel, 0, TOP, 0)
     const glassTex = canvasTexture(GLASS_PX.w, GLASS_PX.h, aniso)
     textures.push(glassTex.tex)
@@ -532,6 +549,7 @@ export function createStackKit(renderer: THREE.WebGLRenderer, layerNames: readon
     add(geo.glass, glassMat, 0, GLASS_Y, 0)
 
     // front face: vent grille, status lights, light bar
+    trim = 'face'
     const front = SLAB.d / 2 + 0.006
     for (let i = 0; i < 9; i++) add(geo.vent, shared.slot, -1.32 + i * 0.07, 0.01, front)
     for (let i = 0; i < 3; i++) add(geo.statusDot, led, -0.6 + i * 0.09, 0.01, front)
@@ -539,7 +557,9 @@ export function createStackKit(renderer: THREE.WebGLRenderer, layerNames: readon
     // side ports on the left face (the side the camera sees)
     for (let i = 0; i < 2; i++) add(geo.port, shared.slot, -SLAB.w / 2 - 0.006, 0.01, -0.35 + i * 0.36)
 
+    trim = undefined
     const deck = GLASS_Y + 0.001
+    onDeck = true
     switch (index) {
       case 0: {
         // Interface: three raised screens showing UI wireframes
@@ -644,7 +664,9 @@ export function createStackKit(renderer: THREE.WebGLRenderer, layerNames: readon
     }
 
     // One mesh per material. A lone part keeps its own geometry and transform; several parts are
-    // baked into one geometry with their transforms applied (see bakeParts).
+    // baked into one geometry with their transforms applied (see bakeParts). A mesh made only of the
+    // layer's own parts on its glass is marked, and so is one made only of one kind of trim, so the
+    // stack's close can sink or tuck them.
     const byMaterial = new Map<THREE.Material, Part[]>()
     parts.forEach((p) => {
       const list = byMaterial.get(p.material)
@@ -652,15 +674,19 @@ export function createStackKit(renderer: THREE.WebGLRenderer, layerNames: readon
       else byMaterial.set(p.material, [p])
     })
     byMaterial.forEach((list, material) => {
+      let mesh: THREE.Mesh
       if (list.length === 1) {
-        const mesh = new THREE.Mesh(list[0].geometry, material)
+        mesh = new THREE.Mesh(list[0].geometry, material)
         mesh.applyMatrix4(list[0].matrix)
-        group.add(mesh)
-        return
+      } else {
+        const merged = bakeParts(list)
+        disposables.push(merged)
+        mesh = new THREE.Mesh(merged, material)
       }
-      const merged = bakeParts(list)
-      disposables.push(merged)
-      group.add(new THREE.Mesh(merged, material))
+      if (list.every((p) => p.deck)) mesh.userData.deck = true
+      const kind = list[0].trim
+      if (kind && list.every((p) => p.trim === kind)) mesh.userData.trim = kind
+      group.add(mesh)
     })
 
     return {

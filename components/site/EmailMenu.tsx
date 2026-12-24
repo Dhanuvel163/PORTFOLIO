@@ -1,8 +1,9 @@
 'use client'
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { EMAIL } from '@/lib/contact'
 import { GmailLogo, OutlookLogo } from './MailLogos'
 
-export const EMAIL = 'dhanuram99@gmail.com'
+export { EMAIL }
 
 type Trigger = {
   href: string

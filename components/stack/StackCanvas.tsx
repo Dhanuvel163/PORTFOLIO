@@ -36,6 +36,7 @@ export default function StackCanvas() {
           return
         }
         scene.setTags(Array.from(tagsRef.current?.children ?? []) as HTMLElement[])
+        Object.assign(window, { __stackScene: scene, __stackState: stack }) // TEMP pixel-diff hook, remove
 
         const onResize = () => scene.resize()
         window.addEventListener('resize', onResize)
