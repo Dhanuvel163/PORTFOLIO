@@ -1,6 +1,7 @@
 'use client'
 import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap'
 import { stack, type StackProgress } from '@/lib/stack'
+import { keepPlace } from '@/lib/place'
 
 const NIGHT = {
   '--bg': '#0e0c13',
@@ -74,6 +75,9 @@ export default function HomeMotion() {
 
     // Fonts change line lengths, so measure again once they are in.
     document.fonts.ready.then(() => ScrollTrigger.refresh())
+
+    // A reload, or a link to one of the sections, lands where it should now that the pins are in.
+    return keepPlace()
   })
 
   return null

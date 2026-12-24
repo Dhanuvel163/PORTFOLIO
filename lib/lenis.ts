@@ -16,6 +16,19 @@ export const setLenis = (l: Lenis | null) => {
 const glide = (t: number) => (1 - Math.cos(Math.PI * t)) / 2
 const glideTime = (distance: number) => Math.min(2.6, Math.max(1, 0.45 + 0.019 * Math.sqrt(distance)))
 
+/*
+  Puts the page at y at once, with no glide: a reload landing where it was (lib/place.ts). Lenis measures the page
+  on a delay, and the pins may only just have made it longer, so it measures first.
+*/
+export function jumpTo(y: number) {
+  if (instance) {
+    instance.resize()
+    instance.scrollTo(y, { immediate: true, force: true })
+    return
+  }
+  window.scrollTo(0, y)
+}
+
 export function scrollToTarget(target: string | HTMLElement | number) {
   if (instance) {
     const el = typeof target === 'string' ? document.querySelector(target) : typeof target === 'number' ? null : target

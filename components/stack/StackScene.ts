@@ -88,17 +88,23 @@ function mixPose(a: Pose, b: Pose, t: number): Pose {
   }
 }
 
-/** Gives the main thread back to the browser (input, animation frames) and resumes in a new task. */
+/**
+ * Gives the main thread back to the browser and resumes once it has drawn its next frame, so two slices never
+ * share a frame and the page's own animations (the hero's entrance plays while this builds) keep moving.
+ * A hidden page draws no frames: there it resumes in the next task.
+ */
 function nextTask() {
-  const s = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler
-  if (s?.yield) return s.yield()
   return new Promise<void>((resolve) => {
-    const channel = new MessageChannel()
-    channel.port1.onmessage = () => {
-      channel.port1.close()
-      resolve()
+    const resume = () => {
+      const channel = new MessageChannel()
+      channel.port1.onmessage = () => {
+        channel.port1.close()
+        resolve()
+      }
+      channel.port2.postMessage(null)
     }
-    channel.port2.postMessage(null)
+    if (document.visibilityState === 'hidden') resume()
+    else requestAnimationFrame(resume)
   })
 }
 

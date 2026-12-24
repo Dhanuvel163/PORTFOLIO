@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useRef } from 'react'
 import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap'
 import { scrollToTarget } from '@/lib/lenis'
+import { LANDED } from '@/lib/place'
 
 const NAV = [
   { label: 'Work', id: 'work' },
@@ -56,13 +57,18 @@ export default function Header() {
       // On load the header shows wherever the page lands (a link to a section, a reload).
       onRefresh: (self) => el.toggleAttribute('data-scrim', self.scroll() > TOP_BAND),
     })
-    // A keyboard reaching the logo or the links brings the header back wherever the page is.
+    // A keyboard reaching the logo or the links brings the header back wherever the page is. So does the home
+    // page being put in place on load (lib/place.ts): the jump there is not the visitor scrolling down.
     const back = () => {
       place(0)
       el.toggleAttribute('data-scrim', st.scroll() > TOP_BAND)
     }
     el.addEventListener('focusin', back)
-    return () => el.removeEventListener('focusin', back)
+    window.addEventListener(LANDED, back)
+    return () => {
+      el.removeEventListener('focusin', back)
+      window.removeEventListener(LANDED, back)
+    }
   }, [pathname])
 
   const onAnchor = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
