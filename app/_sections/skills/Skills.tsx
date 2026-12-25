@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { gsap, ScrollTrigger, SplitText, useGSAP } from '@/lib/gsap'
 import { stack, activeLayerIndex, SKILLS_OPEN_END, SKILLS_CYCLE_END } from '@/lib/stack'
 import { keepKerning } from '@/lib/kerning'
+import { PAST } from '@/lib/roll'
 import { layers } from './data'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -33,8 +34,9 @@ export default function Skills() {
       const mm = gsap.matchMedia()
 
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        // Each name is split into letters, which roll through the name's own box (it clips them). The split
-        // loses the kerning between them, which goes back once the display face is in.
+        // Each name is split into letters, which roll through the name's own box: it fades out at its top and
+        // foot (.soft-clip), so they come and go through soft edges. The split loses the kerning between them,
+        // which goes back once the display face is in.
         const names = panels.map((panel) => panel.querySelector('h3') as HTMLElement)
         const splits = names.map((name) => SplitText.create(name, { type: 'chars' }))
         let live = true
@@ -56,19 +58,20 @@ export default function Skills() {
         const setFill = fills.map((fill) => gsap.quickSetter(fill, 'scaleX'))
         let current = 0
 
-        // Leaving: the letters roll up out of the name's box, the rest lifts away, then the panel hides.
+        // Leaving: the letters roll up out of the name's box, the rest lifts away, then the panel hides once its
+        // last letter is out, so no letter is cut off on its way.
         const leave = ({ panel, chars, line, tools, rules }: Part) => {
-          gsap.to(chars, { yPercent: -105, duration: 0.3, ease: 'power2.in', stagger: 0.012, overwrite: true })
+          gsap.to(chars, { yPercent: -PAST, duration: 0.3, ease: 'power2.in', stagger: 0.012, overwrite: true })
           gsap.to([line, ...tools], { autoAlpha: 0, y: -8, duration: 0.26, ease: 'power2.in', stagger: 0.015, overwrite: true })
           gsap.to(rules, { autoAlpha: 0, duration: 0.26, overwrite: true })
-          gsap.set(panel, { autoAlpha: 0, delay: 0.34, overwrite: true })
+          gsap.set(panel, { autoAlpha: 0, delay: Math.max(0.34, 0.3 + 0.012 * (chars.length - 1)), overwrite: true })
         }
 
         // Arriving: the letters roll up into place one after another, the line follows, the rules draw in
         // under each row and the tools drop in, each logo popping.
         const enter = ({ panel, chars, line, tools, logos, rules }: Part) => {
           gsap.set(panel, { autoAlpha: 1, overwrite: true })
-          gsap.fromTo(chars, { yPercent: 105 }, { yPercent: 0, duration: 0.75, ease: 'expo.out', stagger: 0.028, delay: 0.14, overwrite: true })
+          gsap.fromTo(chars, { yPercent: PAST }, { yPercent: 0, duration: 0.75, ease: 'expo.out', stagger: 0.028, delay: 0.14, overwrite: true })
           gsap.fromTo(line, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out', delay: 0.24, overwrite: true })
           gsap.fromTo(rules, { autoAlpha: 1, scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: 'power3.inOut', stagger: 0.07, delay: 0.2, overwrite: true })
           gsap.fromTo(tools, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.55, ease: 'power3.out', stagger: 0.06, delay: 0.3, overwrite: true })
@@ -182,9 +185,9 @@ export default function Skills() {
                 className={`${i > 0 ? 'motion-safe:invisible ' : ''}motion-safe:self-start motion-safe:[grid-area:1/1]`}
               >
                 {/* Sized by the panel's width, not the viewport's: "Infrastructure" is about 8em wide
-                    in the expanded face, so 11.5cqi keeps the longest name inside its column. The box clips
-                    the letters as they roll, padded past the line for the g. */}
-                <h3 className="display -my-[0.14em] overflow-hidden py-[0.14em] text-[clamp(2rem,11.5cqi,5rem)] text-accent-ink">
+                    in the expanded face, so 11.5cqi keeps the longest name inside its column. The letters roll
+                    through the box's soft top and foot (.soft-clip). */}
+                <h3 className="display soft-clip text-[clamp(2rem,11.5cqi,5rem)] text-accent-ink">
                   {layer.name}
                 </h3>
                 <p data-line className="mt-2.5 max-w-[36ch] text-lg text-ink-soft motion-safe:min-h-[3.5rem] 800:mt-3.5">

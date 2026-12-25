@@ -17,8 +17,9 @@ import instagram from './logos/instagram.svg'
   Act 6, Resolution. Device: flow + magnet.
   The ground turns dark again and the stack comes back whole beside one clear action, then folds into a laptop
   whose screen shows the email that action starts (StackScene). The question ends in the logo's caret, waiting
-  for the reply. The email, that one action, ends in an arrow and rolls its letters over under a mouse, and the
-  laptop's send key lights while it is pointed at or focused; the networks are chips.
+  for the reply. The email, that one action, is the act's button: a violet pill like the laptop's send button,
+  ending in its arrow. It rolls its letters over under a mouse, and the laptop's send key lights while it is
+  pointed at or focused; the networks are chips under it.
 */
 
 function Arrow({ className = '' }: { className?: string }) {
@@ -102,18 +103,19 @@ export default function Contact() {
       <p data-in className="mt-6 max-w-[38ch] text-lg text-ink-soft">
         Freelance work, a collaboration, or a question about something I built.
       </p>
-      {/* Above the socials list, so the menu opening over it is too. */}
-      <div data-in className="relative z-20 mt-10">
+      {/* Above the socials list, so the menu opening over it is too. The button is taller than the address was on
+          its own, so the room around it is less, and the act keeps its height. */}
+      <div data-in className="relative z-20 mt-7 800:mt-9">
         <EmailMenu subject={CONTACT_SUBJECT} body={CONTACT_BODY} showAddress={false} className="w-fit">
           {(trigger) => (
             <Magnetic strength={0.22}>
               {/* Named by its address: the letters below are drawn twice, for the roll. */}
               <a
                 aria-label={EMAIL}
-                className="contact-email display-narrow text-[clamp(1.4rem,3.4vw,3rem)] text-accent-ink"
+                className="contact-email display-narrow text-[clamp(1.15rem,2.2vw,2rem)]"
                 {...trigger}
               >
-                <span className="link-line" aria-hidden="true">
+                <span aria-hidden="true">
                   {Array.from(EMAIL, (letter, i) => (
                     <span key={i} className="roll-letter" style={{ '--i': i } as CSSProperties}>
                       <span>{letter}</span>
@@ -129,7 +131,7 @@ export default function Contact() {
           )}
         </EmailMenu>
       </div>
-      <ul data-in className="social-row mt-8 flex flex-wrap gap-2">
+      <ul data-in className="social-row mt-5 flex flex-wrap gap-2 800:mt-7">
         {SOCIALS.map((s) => (
           <li key={s.label}>
             <a href={s.href} target="_blank" rel="noopener noreferrer" className="social-chip">

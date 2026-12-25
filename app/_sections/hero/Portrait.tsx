@@ -16,7 +16,7 @@ const { srcSet, sizes } = getImageProps({
 /*
   The person behind the name, in the open space above it and left of the stack.
   A cut-out standing on the hero's own dark ground, no frame or card: the shoulders fade out just
-  above the name. On load it rises out of that fade, like the name's own lines rise from their masks,
+  above the name. On load it rises out of that fade, like the name's letters rise out of their line,
   and as the hero scrolls away it sinks back into it (both in Hero.tsx).
   Shown only where the stack stands on the right and only when the space above the name is tall
   enough, so it never meets the name or the stack.

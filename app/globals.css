@@ -545,39 +545,49 @@
     }
   }
   /*
-    The email ends in its arrow, set in a circle. Under a mouse its letters roll over to a copy of
-    themselves, one after another, on one soft in-and-out curve that the arrow and the underline share: each
-    letter starts and settles gently and overlaps its neighbours, so the roll runs along the address as one
-    wave. Each letter's box clips its two copies, padded past the line for the g.
+    The email is the act's one action, so it is a button: a violet pill like the page's other leading buttons
+    (.btn-primary) and the laptop's send button, ending in its arrow in a white circle (.btn-arrow, scaled up with
+    the address; never under a 48px pill, for a finger). Under a mouse it darkens and its letters roll over to a
+    copy of themselves, one after another, on one soft in-and-out curve that the arrow shares: each letter starts
+    and settles gently and overlaps its neighbours, so the roll runs along the address as one wave. Each letter's
+    box clips its two copies, padded past the line for the g.
   */
   .contact-email {
     --roll: 600ms cubic-bezier(0.65, 0, 0.35, 1);
     display: inline-flex;
     align-items: center;
-    gap: 0.3em;
+    gap: max(0.75rem, 0.45em);
+    border-radius: 999px;
+    padding: 0.375rem 0.375rem 0.375rem max(1.25rem, 0.75em);
+    background: #9004ef;
+    color: #f7f5fa;
+    transition: transform 140ms var(--ease-out), background-color 160ms var(--ease-out);
+  }
+  .contact-email:active {
+    transform: scale(0.98);
+  }
+  @media (hover: hover) {
+    .contact-email:hover {
+      background: #7a03cc;
+    }
   }
   .contact-email-go {
     display: grid;
     flex-shrink: 0;
     place-items: center;
-    width: 0.8em;
-    height: 0.8em;
+    width: max(2.25rem, 1.35em);
+    height: max(2.25rem, 1.35em);
     border-radius: 999px;
-    background: var(--accent-ink);
-    color: var(--bg);
+    background: #f7f5fa;
+    color: #9004ef;
   }
   .contact-email-go svg {
-    width: 0.42em;
-    height: 0.42em;
+    width: 40%;
+    height: 40%;
     transition: transform var(--roll);
   }
   .contact-email:is(:hover, :focus-visible) .contact-email-go svg {
     transform: rotate(45deg);
-  }
-  /* The underline keeps to the left, so it draws on and back with the wave instead of jumping ends. */
-  .contact-email .link-line::after {
-    transform-origin: left;
-    transition: transform var(--roll);
   }
   .roll-letter {
     display: inline-grid;
@@ -656,8 +666,8 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    .contact-email,
     .contact-email-go svg,
-    .contact-email .link-line::after,
     .roll-letter > span,
     .social-chip,
     .social-chip-go {
@@ -1194,10 +1204,31 @@
   }
 }
 
-/* Split text lines are masked so descenders keep their room. */
+/* The hero name's line (Hero.tsx) is masked, and its letters rise into place out of nothing. Below the baseline
+   the mask fades out, so a rising letter comes in through a soft edge rather than a cut. The room it fades through
+   is padding that the negative margin takes back, so nothing below moves. Set for the display face: its baseline
+   sits 0.804em down the 0.94em line, so the fade starts just under it, clear of the round letters' overshoot, and
+   ends before the line under the name. */
 .split-line {
-  padding-bottom: 0.08em;
-  margin-bottom: -0.08em;
+  padding-bottom: 0.2em;
+  margin-bottom: -0.2em;
+}
+.split-line-mask {
+  mask-image: linear-gradient(#000 0.84em, transparent 1.14em);
+}
+
+/* A display line whose letters roll through its own box: the Skills section's layer names come up into it and
+   leave out of its top; the CoverAI name rises into it. The box fades out over 0.22em above the letters and below
+   them, so a letter comes in and goes out through a soft edge rather than a cut; no deeper, or a name's letters
+   would come up through the line under it while that line is still fading out. Set for the display face: its
+   tallest letters reach 0.065em down the 0.94em line and the g's tail ends 1.015em down, so the fades end at
+   0.05em and start at 1.03em, clear of every letter at rest. The padding they sit in is taken back by the margin,
+   so nothing moves. PAST (lib/roll.ts) takes a letter wholly beyond either fade. */
+.soft-clip {
+  overflow: hidden;
+  padding-block: 0.17em 0.31em;
+  margin-block: -0.17em -0.31em;
+  mask-image: linear-gradient(transparent, #000 0.22em, #000 calc(100% - 0.22em), transparent);
 }
 
 /* Lenis */

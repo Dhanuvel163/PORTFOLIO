@@ -3,6 +3,7 @@ import Image, { type StaticImageData } from 'next/image'
 import { useRef } from 'react'
 import { gsap, SplitText, useGSAP } from '@/lib/gsap'
 import { keepKerning } from '@/lib/kerning'
+import { PAST } from '@/lib/roll'
 import Magnetic from '@/components/motion/Magnetic'
 import products from './data.json'
 import react from '../skills/logos/react.svg'
@@ -111,7 +112,7 @@ export default function Products() {
           },
         )
 
-        // The name rises letter by letter through its own box once it is well on screen, and the rest of the
+        // The name rises letter by letter through its box's soft foot once it is well on screen, and the rest of the
         // column follows in turn; the stack's rules draw in and its logos pop. The split loses the kerning
         // between the letters, which goes back once the display face is in.
         const name = root.querySelector('h2') as HTMLElement
@@ -122,7 +123,7 @@ export default function Products() {
         })
         gsap
           .timeline({ scrollTrigger: { trigger: root.querySelector('[data-copy]'), start: 'top 78%', once: true } })
-          .from(split.chars, { yPercent: 115, duration: 1, ease: 'expo.out', stagger: 0.045 }, 0)
+          .from(split.chars, { yPercent: PAST, duration: 1, ease: 'expo.out', stagger: 0.045 }, 0)
           .from(root.querySelectorAll('[data-in]'), { autoAlpha: 0, y: 14, duration: 0.62, ease: 'power3.out', stagger: 0.06 }, 0.1)
           .from(root.querySelectorAll('[data-rule]'), { scaleX: 0, duration: 0.8, ease: 'power3.inOut', stagger: 0.08 }, 0.35)
           .from(root.querySelectorAll('[data-logo]'), { scale: 0.3, rotate: -35, duration: 0.7, ease: 'back.out(2.4)', stagger: 0.07 }, 0.45)
@@ -184,8 +185,8 @@ export default function Products() {
             My own product
           </p>
           <div className="mt-4">
-            {/* The box clips the letters as they rise, padded past the line. */}
-            <h2 id="product-title" className="display -my-[0.14em] overflow-hidden py-[0.14em] text-[clamp(3rem,6.4vw,6rem)]">
+            {/* The letters rise into the box through its soft foot (.soft-clip). */}
+            <h2 id="product-title" className="display soft-clip text-[clamp(3rem,6.4vw,6rem)]">
               CoverAI
             </h2>
           </div>

@@ -286,7 +286,7 @@ export default function Work() {
       <div className="flex min-h-[100svh] flex-col justify-center gap-9 py-20 800:gap-12 800:py-14">
         <div className="wrap flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
           <h2 data-in id="work-title" className="display text-[clamp(2.8rem,6.2vw,6.5rem)]">
-            Selected work
+            Shipped & live
           </h2>
 
           <div data-in className="flex items-center gap-7 pb-[0.6em]">

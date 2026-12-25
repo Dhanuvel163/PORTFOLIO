@@ -255,9 +255,10 @@ export default function XRayLens() {
         document.documentElement.addEventListener('mouseleave', onLeave)
         const resize = new ResizeObserver(() => built && place())
         resize.observe(hero)
-        // The name and the line under it rise into place on load: measure again once they have settled.
+        // The name writes itself in and the line under it rises on load, in about two seconds: measure again once
+        // they have settled.
         let live = true
-        document.fonts.ready.then(() => gsap.delayedCall(1.8, () => live && built && place()))
+        document.fonts.ready.then(() => gsap.delayedCall(2.4, () => live && built && place()))
 
         return () => {
           live = false
@@ -275,8 +276,10 @@ export default function XRayLens() {
     { scope: ref },
   )
 
+  // Clipped at the hero's sides, which are the window's: near the right edge the lens would otherwise reach past the
+  // window and make the page scroll sideways. Clip, not hidden, so it still reaches below the hero as it opens there.
   return (
-    <div ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 hidden">
+    <div ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 hidden overflow-x-clip">
       <div data-mover className="absolute left-0 top-0 size-[clamp(10.5rem,15vw,15rem)] will-change-transform">
         <div
           data-window
