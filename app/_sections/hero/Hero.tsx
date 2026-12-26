@@ -1,7 +1,7 @@
 'use client'
 import { useRef } from 'react'
 import { gsap, SplitText, useGSAP } from '@/lib/gsap'
-import { keepKerning } from '@/lib/kerning'
+import { keepKerningByWord } from '@/lib/kerning'
 import { scrollToTarget } from '@/lib/lenis'
 import Portrait from './Portrait'
 import StartProject from './StartProject'
@@ -39,19 +39,9 @@ function write(split: SplitText) {
   // Played out, the letters stand where the whole name sets them, so the name goes back to plain text (a tick
   // later, outside the timeline's own update). That also ends SplitText's watch for a resize.
   const done = () => void gsap.delayedCall(0, () => split.revert())
-  // A split word sets a little looser than the word whole, so the kerning goes back, a run of letters at a time:
+  // A split word sets a little looser than the word whole, so the kerning goes back, a word at a time:
   // "Dhanavel", then "R." (SplitText makes the full stop, in a span of its own, a word apart from the R).
-  const runs: HTMLElement[][] = []
-  chars.forEach((char, i) => {
-    const gap = document.createRange()
-    if (i) {
-      gap.setStartAfter(chars[i - 1])
-      gap.setEndBefore(char)
-    }
-    if (!i || /\s/.test(gap.toString())) runs.push([char])
-    else runs[runs.length - 1].push(char)
-  })
-  runs.forEach((letters) => keepKerning(title, letters))
+  keepKerningByWord(title, chars)
   const dot = chars[chars.length - 1]
   const letters = chars.slice(0, -1)
   const start = chars[0].getBoundingClientRect().left
@@ -109,6 +99,14 @@ export default function Hero() {
         // Resolves once the photo is loaded and decoded, so it never rises as an empty box on a slow connection.
         const photoReady = portrait?.querySelector('img')?.decode().catch(() => {})
         let split: SplitText | undefined
+        const splitName = (onSplit: (self: SplitText) => gsap.core.Animation) =>
+          SplitText.create(title as HTMLElement, {
+            type: 'lines, words, chars',
+            mask: 'lines',
+            linesClass: 'split-line',
+            autoSplit: true,
+            onSplit,
+          })
 
         document.fonts.ready.then(() => {
           if (!title) return
@@ -123,13 +121,7 @@ export default function Hero() {
             )
           }
           // Split after fonts load, so the letters fall where the real face puts them.
-          split = SplitText.create(title, {
-            type: 'lines, words, chars',
-            mask: 'lines',
-            linesClass: 'split-line',
-            autoSplit: true,
-            onSplit: (self) => write(self),
-          })
+          split = splitName((self) => write(self))
           gsap.to(rest, { autoAlpha: 1, y: 0, duration: 0.62, ease: 'power3.out', stagger: 0.06, delay: 0.55 })
         })
 
@@ -142,7 +134,30 @@ export default function Hero() {
           })
         }
 
-        return () => split?.revert()
+        /*
+          "From the top" in the footer brings the page back here, and the name plays its entrance again: first
+          backwards and quickly, the cursor running back along the name and taking it down, then as it first came
+          in. Not while it is still coming in.
+        */
+        const replay = () => {
+          if (!split || split.isSplit) return
+          let rewound = false
+          split = splitName((self) => {
+            const entrance = write(self)
+            if (!rewound) {
+              rewound = true
+              entrance.progress(1, true).timeScale(2).reverse()
+              entrance.eventCallback('onReverseComplete', () => void entrance.timeScale(1).play())
+            }
+            return entrance
+          })
+        }
+        window.addEventListener('hero:replay', replay)
+
+        return () => {
+          window.removeEventListener('hero:replay', replay)
+          split?.revert()
+        }
       })
 
       mm.add('(prefers-reduced-motion: reduce)', () => {

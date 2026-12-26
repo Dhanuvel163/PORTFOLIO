@@ -5,6 +5,7 @@ import { gsap, ScrollTrigger, SplitText, useGSAP } from '@/lib/gsap'
 import { stack, activeLayerIndex, SKILLS_OPEN_END, SKILLS_CYCLE_END } from '@/lib/stack'
 import { keepKerning } from '@/lib/kerning'
 import { PAST } from '@/lib/roll'
+import { scrollSteps } from '@/lib/steps'
 import { layers } from './data'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -14,7 +15,8 @@ const pad = (n: number) => String(n).padStart(2, '0')
   The longest span on the page (four viewports). The stack opens into its layers,
   then each layer slides out in turn while its panel comes up on the right: the name rolls over letter by
   letter, and the tools drop into a two-column table whose rules draw in under them, each logo popping.
-  Above the panel, a rail with one part per layer fills as the page scrolls and names the layer to come.
+  One scroll moves one layer (lib/steps.ts): the page rests only where a layer is all the way out.
+  Above the panel, a rail with one part per layer fills as the layers come out and names the layer to come.
   Everything in the column keeps its place from layer to layer; only what is in it changes.
   The first layer's panel is on show from the start, so the column is whole while the stack arrives and opens.
   Reduced motion: no pin, every layer listed in plain flow, no rail.
@@ -100,12 +102,13 @@ export default function Skills() {
           stack.progress.skills = self.progress
           // Before the run starts (activeLayerIndex is -1 while the stack opens) the first layer stays on show.
           show(Math.max(activeLayerIndex(self.progress), 0))
-          // Each part fills over its own layer's share of the run, so the part filling is the layer on show.
+          // Each part fills as its layer comes out and is full once it is out, so where the page rests the parts
+          // filled are the layers seen so far.
           const run = ((self.progress - SKILLS_OPEN_END) / (SKILLS_CYCLE_END - SKILLS_OPEN_END)) * layers.length
-          setFill.forEach((set, i) => set(gsap.utils.clamp(0, 1, run - i)))
+          setFill.forEach((set, i) => set(gsap.utils.clamp(0, 1, run - i + 0.5)))
         }
 
-        ScrollTrigger.create({
+        const pin = ScrollTrigger.create({
           trigger: root,
           start: 'top top',
           end: '+=400%',
@@ -115,7 +118,16 @@ export default function Skills() {
           onRefresh: sync,
         })
 
+        // The page's stops: where each layer is all the way out, the middle of its share of the run.
+        const unstep = scrollSteps(() =>
+          layers.map((_, i) => {
+            const at = SKILLS_OPEN_END + ((i + 0.5) / layers.length) * (SKILLS_CYCLE_END - SKILLS_OPEN_END)
+            return pin.start + at * (pin.end - pin.start)
+          }),
+        )
+
         return () => {
+          unstep()
           live = false
           stack.progress.skills = 0
           splits.forEach((split) => split.revert())

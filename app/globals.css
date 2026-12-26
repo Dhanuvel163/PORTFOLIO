@@ -1218,17 +1218,40 @@
 }
 
 /* A display line whose letters roll through its own box: the Skills section's layer names come up into it and
-   leave out of its top; the CoverAI name rises into it. The box fades out over 0.22em above the letters and below
-   them, so a letter comes in and goes out through a soft edge rather than a cut; no deeper, or a name's letters
-   would come up through the line under it while that line is still fading out. Set for the display face: its
-   tallest letters reach 0.065em down the 0.94em line and the g's tail ends 1.015em down, so the fades end at
-   0.05em and start at 1.03em, clear of every letter at rest. The padding they sit in is taken back by the margin,
-   so nothing moves. PAST (lib/roll.ts) takes a letter wholly beyond either fade. */
+   leave out of its top; the CoverAI name and the footer's name rise into it. The box fades out over 0.22em above
+   the letters and below them, so a letter comes in and goes out through a soft edge rather than a cut; no deeper,
+   or a name's letters would come up through the line under it while that line is still fading out. Set for the
+   display face: its tallest letters reach 0.065em down the 0.94em line and the g's tail ends 1.015em down, so the
+   fades end at 0.05em and start at 1.03em, clear of every letter at rest. The padding they sit in is taken back by
+   the margin, so nothing moves. PAST (lib/roll.ts) takes a letter wholly beyond either fade. */
 .soft-clip {
   overflow: hidden;
   padding-block: 0.17em 0.31em;
   margin-block: -0.17em -0.31em;
   mask-image: linear-gradient(transparent, #000 0.22em, #000 calc(100% - 0.22em), transparent);
+}
+
+/* The footer name's loose full stop (components/site/footerPlay.ts). A finger can take it anywhere within 22px of
+   its ink's middle, however small the name is set, and a drag on it moves it rather than the page or a selection.
+   The hand closes while it is held, wherever the pointer is. */
+.loose-stop {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.loose-stop::after {
+  content: '';
+  position: absolute;
+  left: 0.175em;
+  top: 0.7125em;
+  width: max(0.42em, 44px);
+  height: max(0.42em, 44px);
+  transform: translate(-50%, -50%);
+}
+.holding-stop,
+.holding-stop * {
+  cursor: grabbing !important;
 }
 
 /* Lenis */

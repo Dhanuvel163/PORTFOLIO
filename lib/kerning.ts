@@ -36,3 +36,22 @@ export function keepKerning(el: HTMLElement, chars: HTMLElement[]) {
     if (i && d !== drift[i - 1]) chars[i].style.marginLeft = `${((drift[i - 1] - d) / size).toFixed(4)}em`
   })
 }
+
+/*
+  The same for a line of several words, a word at a time: the room a space takes between two words is not
+  kerning, and measuring across it would close it up. A word is a run of letters with no white space between
+  them, so a mark SplitText sets apart in a span of its own, like the name's full stop, stays with its word.
+*/
+export function keepKerningByWord(el: HTMLElement, chars: HTMLElement[]) {
+  const words: HTMLElement[][] = []
+  chars.forEach((char, i) => {
+    const gap = document.createRange()
+    if (i) {
+      gap.setStartAfter(chars[i - 1])
+      gap.setEndBefore(char)
+    }
+    if (!i || /\s/.test(gap.toString())) words.push([char])
+    else words[words.length - 1].push(char)
+  })
+  words.forEach((letters) => keepKerning(el, letters))
+}

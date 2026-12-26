@@ -18,10 +18,12 @@ export type StackProgress = {
   skillsOut: number
   /** contact arriving */
   contact: number
+  /** the footer arriving: share of a screen's height scrolled past its top entering, 0 up to about 0.6 */
+  contactOut: number
 }
 
 export const stack = {
-  progress: { about: 0, skillsIn: 0, skills: 0, skillsOut: 0, contact: 0 } as StackProgress,
+  progress: { about: 0, skillsIn: 0, skills: 0, skillsOut: 0, contact: 0, contactOut: 0 } as StackProgress,
   /** pointer position, -1 to 1 on both axes */
   pointer: { x: 0, y: 0 },
   reduced: false,
