@@ -6,6 +6,7 @@ import Footer from '@/components/site/Footer'
 import SmoothScroll from '@/components/site/SmoothScroll'
 import Script from "next/script";
 import { jsonLd, appsJsonLd, faqJsonLd, productJsonLd } from './app_ld'
+import projects from './_sections/projects/data.json'
 
 const display = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-display', display: 'swap' })
 const body = Geist({ subsets: ['latin'], variable: '--font-body', display: 'swap' })
@@ -97,7 +98,9 @@ export default function RootLayout({
         <main id="main" className="relative">
           {children}
         </main>
-        <Footer/>
+        {/* The footer's link to the archive gives its count; read here, on the server, so the list itself stays out
+            of every page's script. */}
+        <Footer projectCount={projects.length}/>
         <div className="grain" aria-hidden="true"/>
       </body>
     </html>

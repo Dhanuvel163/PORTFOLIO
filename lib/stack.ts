@@ -18,7 +18,8 @@ export type StackProgress = {
   skillsOut: number
   /** contact arriving */
   contact: number
-  /** the footer arriving: share of a screen's height scrolled past its top entering, 0 up to about 0.6 */
+  /** the footer's links arriving under the Contact act: share of a screen's height scrolled past their top
+   *  entering, 0 up to about 0.8 */
   contactOut: number
 }
 

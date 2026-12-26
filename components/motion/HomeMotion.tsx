@@ -53,8 +53,9 @@ export default function HomeMotion() {
       track('skillsIn', '#skills', 'top bottom', 'top top')
       track('skillsOut', '#work', 'top bottom', 'top 25%')
       track('contact', '#contact', 'top bottom', 'top 10%')
-      // Over one screen's height, so the progress is the share of a screen scrolled since the footer came in.
-      track('contactOut', '#site-footer', 'top bottom', 'top top')
+      // Over one screen's height, so the progress is the share of a screen scrolled since the footer's links, under
+      // the Contact act, came in.
+      track('contactOut', '#footer-end', 'top bottom', 'top top')
 
       return () => {
         gsap.set(html, { clearProps: Object.keys(NIGHT).join(',') })

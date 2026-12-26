@@ -32,10 +32,11 @@ function span(section: HTMLElement) {
 // The length a section stays pinned for: what its spacer adds to it.
 const run = (section: HTMLElement) => span(section).getBoundingClientRect().height - section.getBoundingClientRect().height
 
-// The section the top of the screen is in, and how far into it.
+// The section the top of the screen is in, and how far into it: the page's own, then Contact, at the head of the
+// footer.
 function here() {
   let place: Place | null = null
-  for (const section of Array.from(document.querySelectorAll<HTMLElement>('main section[id]'))) {
+  for (const section of Array.from(document.querySelectorAll<HTMLElement>('main section[id], footer section[id]'))) {
     const top = span(section).getBoundingClientRect().top
     if (top > 1) break
     place = { id: section.id, into: Math.max(0, -top), run: run(section) }

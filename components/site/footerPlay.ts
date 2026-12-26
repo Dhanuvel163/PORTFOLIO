@@ -4,7 +4,8 @@ import { gsap } from '@/lib/gsap'
   The footer's name, to play with (Footer.tsx). Its letters hop as the pointer runs over them, or when tapped. Its
   violet full stop is loose: drag it and throw it, or tap it and it jumps. It falls, bounces off the letters as they
   are drawn and comes to rest on whatever it lands on, then hops home to end the name again. Tapped while it is in
-  the air it goes up again, and say() keeps count of the kicks in a row.
+  the air it goes up again, and say() keeps count of the kicks in a row. It flies within the footer's play area
+  (data-play): the footer under the Contact act, whose sides and top it bounces off.
   Worked in em, the name's own size, so it plays the same at every width. Transforms only, and the ticker runs only
   while something moves.
 */
@@ -51,7 +52,7 @@ const BASE = 0.804
 
 const FALL = 18 // gravity, em/s²
 const KEEP = 0.42 // the share of its speed it keeps off a letter or the baseline
-const KEEP_WALL = 0.6 // and off the footer's sides and top
+const KEEP_WALL = 0.6 // and off the play area's sides and top
 const GRIP = 6 // how quickly it stops sliding on what it stands on, per second
 const TIP = 9 // em/s²: how hard it slides off an edge it hangs over
 const TOP_SPEED = 22 // em/s
@@ -87,13 +88,13 @@ const sine = (p: number) => (1 - Math.cos(Math.PI * p)) / 2
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
 export function footerPlay(name: HTMLElement, chars: HTMLElement[], say: (line: string) => void) {
-  const footer = name.closest('footer') ?? name
+  const area = name.closest<HTMLElement>('[data-play]') ?? name
   const dot = chars[chars.length - 1]
   const letters = chars.slice(0, -1)
   const tops = letters.map((char) => TOPS[char.textContent ?? ''] ?? [])
 
   // Where everything is, in em from the name's left edge and the top of its line, so it holds at any size: each
-  // letter box, the full stop's ink at home, and the footer's sides and top (measured again as the page changes).
+  // letter box, the full stop's ink at home, and the play area's sides and top (measured again as the page changes).
   let em = parseFloat(getComputedStyle(name).fontSize) || 16
   const box = name.getBoundingClientRect()
   const line = (chars[0].getBoundingClientRect().top - box.top) / em
@@ -102,7 +103,7 @@ export function footerPlay(name: HTMLElement, chars: HTMLElement[], say: (line: 
   const walls = { left: 0, right: 0, top: 0 }
   const measure = () => {
     const b = name.getBoundingClientRect()
-    const f = footer.getBoundingClientRect()
+    const f = area.getBoundingClientRect()
     em = parseFloat(getComputedStyle(name).fontSize) || em
     walls.left = (f.left - b.left) / em + 0.02
     walls.right = (f.right - b.left) / em - 0.02
@@ -244,12 +245,13 @@ export function footerPlay(name: HTMLElement, chars: HTMLElement[], say: (line: 
       vy += FALL * h
       if (grounded) {
         vx *= Math.exp(-GRIP * h)
-        // Held up on one side only, it slides off the other way.
+        // Held up on one side only, it slides off the other way, the harder the further that side drops away. Near a
+        // balance the push fades out, so in a notch narrower than it is (the v's) it comes to rest where both sides
+        // hold it up: a full push there turns over every step and rocks it in place for good, never still.
         const mid = x + INK.w / 2
         const l = under(x, mid).top
         const r = under(mid, x + INK.w).top
-        if (l < r - 0.012) vx += TIP * h
-        else if (r < l - 0.012) vx -= TIP * h
+        if (Math.abs(r - l) > 0.012) vx += TIP * clamp((r - l) / 0.05, -1, 1) * h
       }
     }
     const speed = Math.hypot(vx, vy)
@@ -258,7 +260,7 @@ export function footerPlay(name: HTMLElement, chars: HTMLElement[], say: (line: 
       vy *= TOP_SPEED / speed
     }
 
-    // Across: the footer's sides, then a letter's side, unless that is low enough to ride up.
+    // Across: the play area's sides, then a letter's side, unless that is low enough to ride up.
     let nx = x + vx * h
     if (nx < walls.left) {
       nx = walls.left
@@ -278,7 +280,7 @@ export function footerPlay(name: HTMLElement, chars: HTMLElement[], say: (line: 
     }
     x = nx
 
-    // Up and down: the footer's top, then whatever is under it.
+    // Up and down: the play area's top, then whatever is under it.
     let ny = y + vy * h
     if (ny < walls.top) {
       ny = walls.top
@@ -555,12 +557,12 @@ export function footerPlay(name: HTMLElement, chars: HTMLElement[], say: (line: 
     }
   }
 
-  // The footer's size changes its sides and the name's size, not where things are in em.
+  // The play area's size changes its sides and the name's size, not where things are in em.
   const resize = new ResizeObserver(() => {
     measure()
     x = clamp(x, walls.left, walls.right - INK.w)
   })
-  resize.observe(footer)
+  resize.observe(area)
 
   gsap.set(letters, { transformOrigin: '50% 85.5%' })
   dot.style.transformOrigin = `${INK.x + INK.w / 2}em ${INK.y + INK.h / 2}em`

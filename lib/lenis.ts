@@ -48,21 +48,24 @@ export function jumpTo(y: number) {
   window.scrollTo(0, y)
 }
 
+// A section ScrollTrigger pins stands in a spacer as long as its run, and once the page is past the run it sits at
+// the spacer's foot: its stretch of the page, where a link to it goes, starts at the spacer's top.
+const stretch = (el: HTMLElement) => (el.parentElement?.classList.contains('pin-spacer') ? el.parentElement : el)
+
 // onArrive runs once the page is there; not if a hand on the wheel or the screen takes over on the way.
 export function scrollToTarget(target: string | HTMLElement | number, onArrive?: () => void) {
+  const el =
+    typeof target === 'number' ? null : typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target
+  const goal = el ? stretch(el) : target
   if (instance) {
-    const el = typeof target === 'string' ? document.querySelector(target) : typeof target === 'number' ? null : target
     const from = instance.animatedScroll
-    const to = typeof target === 'number' ? target : el ? el.getBoundingClientRect().top + from : from
+    const to =
+      typeof goal === 'number' ? goal : typeof goal === 'string' ? from : goal.getBoundingClientRect().top + from
     const distance = Math.abs(Math.min(Math.max(to, 0), instance.limit) - from)
-    instance.scrollTo(target, { duration: glideTime(distance), easing: glide, onComplete: () => onArrive?.() })
+    instance.scrollTo(goal, { duration: glideTime(distance), easing: glide, onComplete: () => onArrive?.() })
     return
   }
-  if (typeof target === 'number') {
-    window.scrollTo({ top: target })
-  } else {
-    const el = typeof target === 'string' ? document.querySelector(target) : target
-    el?.scrollIntoView()
-  }
+  if (typeof goal === 'number') window.scrollTo({ top: goal })
+  else if (typeof goal !== 'string') goal.scrollIntoView()
   onArrive?.()
 }

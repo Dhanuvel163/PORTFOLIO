@@ -7,10 +7,11 @@ import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap'
 import { scrollToTarget } from '@/lib/lenis'
 import { LANDED } from '@/lib/place'
 
+// Work and Skills are on the home page; Contact heads the footer, so every page has it.
 const NAV = [
-  { label: 'Work', id: 'work' },
-  { label: 'Skills', id: 'skills' },
-  { label: 'Contact', id: 'contact' },
+  { label: 'Work', id: 'work', everywhere: false },
+  { label: 'Skills', id: 'skills', everywhere: false },
+  { label: 'Contact', id: 'contact', everywhere: true },
 ]
 
 // From the top of the page the header leaves with it: it slides up and fades in step with the scroll and is
@@ -71,11 +72,12 @@ export default function Header() {
     }
   }, [pathname])
 
-  const onAnchor = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    if (!onHome) return
+  // A section on this page is glided to; one on the home page from another page is a link there.
+  const onAnchor = (e: React.MouseEvent<HTMLAnchorElement>, item: (typeof NAV)[number]) => {
+    if (!onHome && !item.everywhere) return
     e.preventDefault()
-    scrollToTarget(`#${id}`)
-    history.replaceState(null, '', `#${id}`)
+    scrollToTarget(`#${item.id}`)
+    history.replaceState(null, '', `#${item.id}`)
   }
 
   return (
@@ -92,7 +94,11 @@ export default function Header() {
         <ul className="flex items-center gap-5 text-sm font-medium 500:gap-8 500:text-[0.95rem]">
           {NAV.map((item) => (
             <li key={item.id}>
-              <a href={onHome ? `#${item.id}` : `/#${item.id}`} onClick={(e) => onAnchor(e, item.id)} className="link-line">
+              <a
+                href={onHome || item.everywhere ? `#${item.id}` : `/#${item.id}`}
+                onClick={(e) => onAnchor(e, item)}
+                className="link-line"
+              >
                 {item.label}
               </a>
             </li>

@@ -545,23 +545,34 @@
     }
   }
   /*
-    The email is the act's one action, so it is a button: a violet pill like the page's other leading buttons
-    (.btn-primary) and the laptop's send button, ending in its arrow in a white circle (.btn-arrow, scaled up with
-    the address; never under a 48px pill, for a finger). Under a mouse it darkens and its letters roll over to a
-    copy of themselves, one after another, on one soft in-and-out curve that the arrow shares: each letter starts
-    and settles gently and overlaps its neighbours, so the roll runs along the address as one wave. Each letter's
-    box clips its two copies, padded past the line for the g.
+    The Contact act's one action, so it is a button, and the largest on the page: a violet pill like the page's
+    other leading buttons (.btn-primary) and the laptop's send button, saying what it does, ending in its arrow in
+    a white circle (.btn-arrow). It stands a little off the page on a violet shadow, with light along its top
+    edge. Under a mouse it darkens and lifts, its label rolls over through soft edges as the footer's links do
+    (.foot-roll), and the arrow turns toward where it leads, all on one soft in-and-out curve. Never under a 48px
+    pill, for a finger.
   */
   .contact-email {
     --roll: 600ms cubic-bezier(0.65, 0, 0.35, 1);
     display: inline-flex;
     align-items: center;
-    gap: max(0.75rem, 0.45em);
+    gap: 1rem;
+    min-height: 3.5rem;
     border-radius: 999px;
-    padding: 0.375rem 0.375rem 0.375rem max(1.25rem, 0.75em);
+    padding: 0.5rem 0.5rem 0.5rem 1.75rem;
     background: #9004ef;
     color: #f7f5fa;
-    transition: transform 140ms var(--ease-out), background-color 160ms var(--ease-out);
+    font-weight: 600;
+    font-size: clamp(1.05rem, 1.3vw, 1.2rem);
+    line-height: 1;
+    white-space: nowrap;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.22),
+      0 14px 30px -14px rgb(144 4 239 / 0.75);
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 160ms var(--ease-out),
+      box-shadow 160ms var(--ease-out);
   }
   .contact-email:active {
     transform: scale(0.98);
@@ -569,14 +580,18 @@
   @media (hover: hover) {
     .contact-email:hover {
       background: #7a03cc;
+      transform: translateY(-2px);
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.22),
+        0 20px 36px -14px rgb(144 4 239 / 0.85);
     }
   }
   .contact-email-go {
     display: grid;
     flex-shrink: 0;
     place-items: center;
-    width: max(2.25rem, 1.35em);
-    height: max(2.25rem, 1.35em);
+    width: 2.5rem;
+    height: 2.5rem;
     border-radius: 999px;
     background: #f7f5fa;
     color: #9004ef;
@@ -589,88 +604,159 @@
   .contact-email:is(:hover, :focus-visible) .contact-email-go svg {
     transform: rotate(45deg);
   }
-  .roll-letter {
-    display: inline-grid;
-    overflow: hidden;
-    padding-block: 0.1em 0.24em;
-    margin-block: -0.1em -0.24em;
+  @media (prefers-reduced-motion: reduce) {
+    .contact-email,
+    .contact-email-go svg {
+      transition: none;
+    }
   }
-  .roll-letter > span {
+
+  /*
+    The footer's links (Footer.tsx). Under a mouse each one's letters roll over to a copy of themselves, one after
+    another, on the email's soft in-and-out curve, and here they come in and go out through soft edges rather than
+    a cut: one mask over the line, set as .soft-clip's, in padding that the margin takes back, so nothing moves.
+    The copies are a line and a bit apart, wholly beyond either fade at rest.
+  */
+  .foot-link {
+    --roll: 600ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .foot-roll {
+    display: inline-block;
+    white-space: nowrap;
+    padding-block: 0.17em 0.31em;
+    margin-block: -0.17em -0.31em;
+    mask-image: linear-gradient(transparent, #000 0.22em, #000 calc(100% - 0.22em), transparent);
+  }
+  .foot-roll > span {
+    display: inline-grid;
+  }
+  .foot-roll > span > span {
     grid-area: 1 / 1;
     transition: transform var(--roll) calc(var(--i) * 15ms);
   }
-  .roll-letter > span + span {
+  .foot-roll > span > span + span {
     transform: translateY(130%);
   }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .contact-email:hover .roll-letter > span:first-child {
+    :is(.foot-link, .contact-email):hover .foot-roll > span > span:first-child {
       transform: translateY(-130%);
     }
-    .contact-email:hover .roll-letter > span + span {
+    :is(.foot-link, .contact-email):hover .foot-roll > span > span + span {
       transform: none;
     }
   }
   /*
-    The networks: raised chips like the CoverAI badges, each with its own logo and an arrow that leans out.
-    Where the room holds all six (42.6rem) they make one row, which keeps the act short enough for the question
-    to stay on screen above the footer; else three and three, else two by two, so none is left alone on a row.
-    The steps: a difference times 999 is negative below its threshold and huge above it.
-    Beside the stack the room ends at its left edge, which comes to about 76vw - 28vh at the far end of its
-    sway (lib/stack.ts, the contact pose; it is drawn to the screen's height), so the chips never run under it.
-    The widths are those of these six chips: check them when a network is added.
+    A row of the footer's index: its number, the act's name, and how far up the page it is, over a hairline. Under
+    a mouse the number and the note take the accent and a line of it draws in over the hairline, from the left.
+    On the page it names, the number keeps the accent.
   */
-  .social-row {
-    --room: 100%;
-    max-width: min(
-      var(--room),
-      max(16rem, min(23rem, (var(--room) - 23rem) * 999), (var(--room) - 42.6rem) * 999)
-    );
+  .foot-jump {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding-block: 0.7rem;
+    border-bottom: 1px solid var(--line);
   }
-  @media (min-width: 800px) and (min-aspect-ratio: 9/10) {
-    .social-row {
-      --room: min(100%, 76vw - 28vh - var(--gutter) - 1.5rem);
-    }
+  .foot-jump::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background: var(--accent-ink);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform var(--roll);
   }
-  .social-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    height: 2.25rem;
-    border-radius: 999px;
-    padding: 0 0.7rem 0 0.65rem;
+  .foot-jump-num,
+  .foot-jump-note {
     font-size: 0.875rem;
-    font-weight: 500;
-    background: linear-gradient(
-      color-mix(in srgb, var(--ink) 9%, var(--bg)),
-      color-mix(in srgb, var(--ink) 4%, var(--bg))
-    );
-    box-shadow:
-      inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent),
-      inset 0 2px 0 0 color-mix(in srgb, var(--ink) 7%, transparent),
-      0 1px 2px rgb(0 0 0 / 0.4),
-      0 2px 4px -1px rgb(0 0 0 / 0.5);
-    transition: transform 180ms var(--ease-out);
-  }
-  .social-chip-go {
-    width: 0.625rem;
-    height: 0.625rem;
+    font-variant-numeric: tabular-nums;
     color: var(--ink-soft);
-    transition: transform 180ms var(--ease-out);
+    transition: color var(--roll);
+  }
+  .foot-jump-num {
+    width: 1.5rem;
+    flex-shrink: 0;
+  }
+  .foot-jump-note {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .foot-jump[aria-current] .foot-jump-num {
+    color: var(--accent-ink);
   }
   @media (hover: hover) {
-    .social-chip:hover {
-      transform: translateY(-2px);
+    .foot-jump:hover .foot-jump-num,
+    .foot-jump:hover .foot-jump-note {
+      color: var(--accent-ink);
     }
-    .social-chip:hover .social-chip-go {
-      transform: translate(2px, -2px);
+    .foot-jump:hover::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+  }
+  /*
+    A network: its own logo, its name and an arrow. Under a mouse the logo hops and tips, the letters roll, and
+    the arrow leaves the way it points while its copy follows in, through soft edges. Each row is a finger's
+    height.
+  */
+  .foot-social {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-weight: 500;
+  }
+  .foot-social-logo {
+    display: inline-flex;
+    justify-content: center;
+    width: 1.25rem;
+    margin-right: 0.125rem;
+    transition: transform var(--roll);
+  }
+  /* The arrow and its copy share one cell, with soft edges on all four sides (two masks, kept where both are)
+     so either can slide out on the diagonal and fade as it goes. */
+  .foot-social-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--ink-soft);
+    mask-image:
+      linear-gradient(transparent, #000 0.3rem, #000 calc(100% - 0.3rem), transparent),
+      linear-gradient(to right, transparent, #000 0.3rem, #000 calc(100% - 0.3rem), transparent);
+    mask-composite: intersect;
+  }
+  .foot-social-mark > svg {
+    grid-area: 1 / 1;
+    width: 0.625rem;
+    height: 0.625rem;
+    transition: transform var(--roll) 90ms;
+  }
+  .foot-social-mark > svg + svg {
+    transform: translate(-200%, 200%);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .foot-social:hover .foot-social-logo {
+      transform: translateY(-3px) rotate(-10deg) scale(1.15);
+    }
+    .foot-social:hover .foot-social-mark > svg {
+      transform: translate(200%, -200%);
+    }
+    .foot-social:hover .foot-social-mark > svg + svg {
+      transform: none;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .contact-email,
-    .contact-email-go svg,
-    .roll-letter > span,
-    .social-chip,
-    .social-chip-go {
+    .foot-roll > span > span,
+    .foot-jump::after,
+    .foot-jump-num,
+    .foot-jump-note,
+    .foot-social-logo,
+    .foot-social-mark > svg {
       transition: none;
     }
   }
@@ -823,9 +909,10 @@
     }
   }
 
-  /* patterncraft-style masked grid. Used once, behind the product act. It centres on the product's window and
-     fades out before the text, so the copy and the stack's rules sit on plain paper. --at is the window's place
-     in the section and --fade the size of the patch: on a phone the window sits under the text. */
+  /* patterncraft-style masked grid. Used behind each product in the product act. It centres on the product's
+     window and fades out before the text, so the copy and the stack's rules sit on plain paper. --at is the
+     window's place in the product and --fade the size of the patch: on a phone the window sits under the text,
+     and on a wide screen a flipped product ([data-flip]) has its window on the left. */
   .masked-grid {
     --at: 50% 80%;
     --fade: 85% 34%;
@@ -840,6 +927,9 @@
     .masked-grid {
       --at: 71% 48%;
       --fade: 40% 68%;
+    }
+    .masked-grid[data-flip] {
+      --at: 29% 48%;
     }
   }
 

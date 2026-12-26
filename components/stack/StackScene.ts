@@ -371,7 +371,7 @@ export class StackScene {
     // Come back whole for the close, then fold into the laptop.
     pose = mixPose(pose, poses.contact, smoothstep(0, 1, p.contact))
     if (this.fold > 0) pose = mixPose(pose, poses.laptop, easeInOut(clamp01(this.fold / 0.8)))
-    // Leave with the Contact act as the footer comes up, at the page's pace: a screen's height is 2 halfH.
+    // Leave with the Contact act as the footer's links come up, at the page's pace: a screen's height is 2 halfH.
     if (p.contactOut > 0) pose = { ...pose, fy: pose.fy + p.contactOut * 2 }
     return pose
   }
