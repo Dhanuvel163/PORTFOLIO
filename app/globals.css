@@ -909,32 +909,73 @@
     }
   }
 
-  /* patterncraft-style masked grid. Used behind each product in the product act. It centres on the product's
-     window and fades out before the text, so the copy and the stack's rules sit on plain paper. --at is the
-     window's place in the product and --fade the size of the patch: on a phone the window sits under the text,
-     and on a wide screen a flipped product ([data-flip]) has its window on the left. */
-  .masked-grid {
-    --at: 50% 80%;
-    --fade: 85% 34%;
+  /*
+    The product act's stages (products.tsx). Each card carries its own colours (--card-bg, --glow, and the page
+    tokens for the text on it). Behind the window, a glow of the product's colour and a faint grid on the page's
+    56px module, both fading out before the words. On a wide screen tall enough for a whole card the cards stack:
+    each holds a little lower than the one before (--i), so a sliver of each stays in sight above the next, and a
+    jump to one lands where it holds. --shade darkens a card as the next comes up over it (GSAP).
+  */
+  .product-card {
+    --stack-top: clamp(1.25rem, 4vh, 2.5rem);
+    --peek: 1rem;
+    scroll-margin-top: clamp(4rem, 12vh, 7rem);
+  }
+  .product-card-body {
+    position: relative;
+    overflow: hidden;
+    border-radius: clamp(20px, 2.4vw, 36px);
+    background: var(--card-bg);
+    color: var(--ink);
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 40px 80px -48px rgb(20 6 40 / 0.5);
+    transform-origin: 50% 0;
+  }
+  @media (min-width: 1000px) and (min-height: 760px) {
+    .product-card {
+      position: sticky;
+      top: calc(var(--stack-top) + var(--i) * var(--peek));
+      scroll-margin-top: calc(var(--stack-top) + var(--i) * var(--peek));
+    }
+    .product-card-body {
+      height: min(calc(100svh - 2 * var(--stack-top) - 2 * var(--peek)), 54rem);
+    }
+  }
+  .product-card-glow,
+  .product-card-grid,
+  .product-card-shade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .product-card-glow {
+    background: radial-gradient(55% 65% at 50% 85%, var(--glow), transparent 72%);
+  }
+  .product-card-grid {
     background-image:
       linear-gradient(to right, var(--line) 1px, transparent 1px),
       linear-gradient(to bottom, var(--line) 1px, transparent 1px);
     background-size: 56px 56px;
-    -webkit-mask-image: radial-gradient(ellipse var(--fade) at var(--at), #000 30%, transparent 100%);
-    mask-image: radial-gradient(ellipse var(--fade) at var(--at), #000 30%, transparent 100%);
+    opacity: 0.6;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 85%, #000 20%, transparent 80%);
   }
   @media (min-width: 1000px) {
-    .masked-grid {
-      --at: 71% 48%;
-      --fade: 40% 68%;
+    .product-card-glow {
+      background: radial-gradient(45% 75% at 76% 55%, var(--glow), transparent 72%);
     }
-    .masked-grid[data-flip] {
-      --at: 29% 48%;
+    .product-card-grid {
+      mask-image: radial-gradient(ellipse 40% 70% at 76% 55%, #000 20%, transparent 80%);
     }
+  }
+  .product-card-shade {
+    z-index: 5;
+    background: #0e0c13;
+    opacity: 0;
   }
 
   /*
-    Pattern Craft's "Dashed Top Fade Grid" (MIT), on the same 56px module as .masked-grid. Used once, behind
+    Pattern Craft's "Dashed Top Fade Grid" (MIT), on the same 56px module as the product cards' grid. Used once, behind
     the hero. The two striped masks cut the lines into 3px dashes; the ellipse fades them out before the name.
   */
   .dashed-grid {
