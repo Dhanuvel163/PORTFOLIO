@@ -274,14 +274,15 @@ export default function About() {
       </p>
 
       <div data-facts className="mt-20 750:mt-28">
-        {/* Hidden where the hero shows the portrait (Portrait.tsx), so each screen shows one photo. */}
-        <div data-in className="relative mb-14 aspect-[4/5] w-[min(16rem,60vw)] overflow-hidden rounded-[6px] 750:mb-20 [@media(min-width:1000px)_and_(min-aspect-ratio:9/10)]:hidden">
+        {/* The hero's own cut-out portrait, for the screens where the hero leaves it out (Portrait.tsx), so each
+            screen shows one photo and it is the same one. No frame: the shoulders fade into the ground. */}
+        <div data-in className="relative mb-14 aspect-[1093/1106] w-[min(19rem,72vw)] [mask-image:linear-gradient(#000_46%,rgba(0,0,0,0.55)_68%,rgba(0,0,0,0.18)_84%,transparent_97%)] 750:mb-20 [@media(min-width:1000px)_and_(min-aspect-ratio:9/10)]:hidden">
           <Image
-            src="/images/dhanavel.jpg"
+            src="/images/dhanavel-portrait.webp"
             alt="Portrait of Dhanavel R"
             fill
-            sizes="(min-width: 427px) 256px, 60vw"
-            className="object-cover"
+            sizes="(min-width: 422px) 304px, 72vw"
+            className="object-contain object-bottom"
           />
         </div>
         <dl>

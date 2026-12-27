@@ -424,8 +424,9 @@ function ProductCard({ product, place }: { product: Product; place: number }) {
         <div aria-hidden="true" className="product-card-grid" />
 
         <div className="relative grid h-full 1000:grid-cols-12">
-          {/* The words: what it is at the top, what it is made of and the ways in at the foot. */}
-          <div data-copy className="flex flex-col gap-10 p-[clamp(1.5rem,3.6vw,3.25rem)] 1000:col-span-5 1000:justify-between 1000:pr-0">
+          {/* The words: what it is at the top, what it is made of and the ways in at the foot. Under the window
+              until the card is wide enough to set them side by side. */}
+          <div data-copy className="flex min-w-0 flex-col gap-8 p-[clamp(1.5rem,3.6vw,3.25rem)] pt-0 1000:col-span-5 1000:justify-between 1000:gap-10 1000:pr-0 1000:pt-[clamp(1.5rem,3.6vw,3.25rem)]">
             <div>
               {/* The rail over the name, as the Skills act's: where it stands in the run, and where it runs. */}
               <div
@@ -447,9 +448,9 @@ function ProductCard({ product, place }: { product: Product; place: number }) {
               <p data-in className="mt-5 max-w-[40ch] text-[1.0625rem] leading-relaxed text-ink-soft">
                 {blurb}
               </p>
-              {/* What it does, in three lines, each ticked in the accent. Left out where a stacked card has no room
-                  for them. */}
-              <ul className="product-points mt-7 grid gap-3 text-[0.975rem] font-medium [@media(min-width:1000px)_and_(max-height:859px)]:hidden">
+              {/* What it does, in three lines, each ticked in the accent. Left out on a phone, where the blurb says
+                  it already, and where a stacked card has no room for them. */}
+              <ul className="product-points mt-7 hidden gap-3 text-[0.975rem] font-medium 750:grid [@media(min-width:1000px)_and_(max-height:859px)]:hidden">
                 {points.map((point) => (
                   <li key={point} data-in className="flex items-start gap-3">
                     <svg
@@ -472,17 +473,22 @@ function ProductCard({ product, place }: { product: Product; place: number }) {
 
             <div>
               {/* The stack: one row of three, ruled like the Skills section's tools. Thirds, unless a longer name
-                  (React Native) needs more: then its column takes what it needs. */}
-              <ul data-in aria-label="Stack" className="grid grid-cols-[repeat(3,minmax(max-content,1fr))] border-t border-line">
+                  (React Native) needs more: then its column takes what it needs. On a phone, too narrow for one
+                  row, the names wrap between two rules instead. */}
+              <ul
+                data-in
+                aria-label="Stack"
+                className="flex flex-wrap gap-x-6 gap-y-1 border-y border-line py-2 750:grid 750:grid-cols-[repeat(3,minmax(max-content,1fr))] 750:gap-0 750:border-b-0 750:py-0"
+              >
                 {stack.map(({ name: tool, logo }) => (
-                  <li key={tool} className="relative py-3 pr-3">
+                  <li key={tool} className="relative py-2 750:py-3 750:pr-3">
                     <span data-tool className="flex items-center gap-2.5 whitespace-nowrap text-[0.975rem] font-medium">
                       <span className="tool-logo flex shrink-0">
                         <Image data-logo src={logo} alt="" height={20} className="h-5 w-auto" />
                       </span>
                       {tool}
                     </span>
-                    <span data-rule aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px origin-left bg-line" />
+                    <span data-rule aria-hidden="true" className="absolute inset-x-0 bottom-0 hidden h-px origin-left bg-line 750:block" />
                   </li>
                 ))}
               </ul>
@@ -522,10 +528,11 @@ function ProductCard({ product, place }: { product: Product; place: number }) {
             </div>
           </div>
 
-          {/* The product's site, whole in its window, and its store card hanging over the window's lower corner. */}
+          {/* The product's site, whole in its window, and its store card hanging over the window's lower corner.
+              First in the card until the words can stand beside it. */}
           <div
             data-media
-            className="group relative px-[clamp(1.5rem,3.6vw,3.25rem)] pb-[clamp(3.5rem,14vw,5rem)] 1000:col-span-7 1000:flex 1000:items-center 1000:py-[clamp(2.5rem,7%,4.5rem)] 1000:pl-[11%]"
+            className="group relative order-first px-[clamp(1.5rem,3.6vw,3.25rem)] pb-[clamp(3rem,12vw,4.5rem)] pt-[clamp(1.5rem,3.6vw,3.25rem)] 1000:order-none 1000:col-span-7 1000:flex 1000:items-center 1000:py-[clamp(2.5rem,7%,4.5rem)] 1000:pl-[11%]"
           >
             <div className="relative w-full 1000:mx-auto 1000:max-w-[68rem]">
               <div data-drift>
