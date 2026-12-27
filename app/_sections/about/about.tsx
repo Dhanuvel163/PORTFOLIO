@@ -81,8 +81,14 @@ export default function About() {
 
         // Split once the fonts are in, inside this context so it is undone with everything else.
         const lightStatement = self.add('lightStatement', () => {
-          // The tokens are left whole: their own text ("200 OK") is not part of the sentence.
-          const split = SplitText.create(statement, { type: 'words', wordsClass: 'will-change-[opacity]', ignore: '[data-token]' })
+          // The tokens are left whole: their own text ("200 OK") is not part of the sentence. No ARIA from the split:
+          // a paragraph may not carry a label, and its words read as they are (the tokens are hidden from readers).
+          const split = SplitText.create(statement, {
+            type: 'words',
+            wordsClass: 'will-change-[opacity]',
+            ignore: '[data-token]',
+            aria: 'none',
+          })
           const tl = gsap.timeline({
             defaults: { ease: 'none', duration: WORD_LIGHT },
             scrollTrigger: { trigger: statement, start: 'top 82%', end: 'bottom 48%', scrub: true },
@@ -173,7 +179,8 @@ export default function About() {
           const skills = document.getElementById('skills')
           const lines = root.querySelectorAll<HTMLElement>('[data-fact] dd')
           if (!skills || !lines.length) return
-          const split = SplitText.create(lines, { type: 'words', wordsClass: 'fact-word' })
+          // Split into words only, so the lines read as they are: no ARIA from the split.
+          const split = SplitText.create(lines, { type: 'words', wordsClass: 'fact-word', aria: 'none' })
           const words = split.words as HTMLElement[]
           const setRise = words.map((word) => gsap.quickSetter(word, 'yPercent') as (v: number) => void)
           let at = words.map(() => 0)

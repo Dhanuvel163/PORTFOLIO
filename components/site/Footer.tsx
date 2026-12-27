@@ -131,7 +131,8 @@ export default function Footer({ projectCount }: { projectCount: number }) {
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         // The split loses the kerning between the letters, which goes back a word at a time once the display
         // face is in.
-        const split = SplitText.create(name, { type: 'chars' })
+        // The name is hidden from screen readers already, and a paragraph may not carry the label the split would add.
+        const split = SplitText.create(name, { type: 'chars', aria: 'none' })
         const chars = split.chars as HTMLElement[]
         let live = true
         let stop: (() => void) | undefined

@@ -398,7 +398,7 @@ export default function Work() {
                             />
                           </span>
                         ))}
-                        <span className="mx-auto flex items-center gap-1 rounded-full bg-white px-[clamp(6px,0.8vw,12px)] py-[1px] text-[clamp(7px,0.66vw,11px)] text-black/45 shadow-[0_0_0_1px_rgba(0,0,0,0.05)]">
+                        <span className="mx-auto flex items-center gap-1 rounded-full bg-white px-[clamp(6px,0.8vw,12px)] py-[1px] text-[clamp(7px,0.66vw,11px)] text-black/55 shadow-[0_0_0_1px_rgba(0,0,0,0.05)]">
                           <svg aria-hidden="true" viewBox="0 0 10 12" className="h-[0.9em] w-[0.9em]" fill="currentColor">
                             <path d="M2 5V3.5a3 3 0 0 1 6 0V5h.5A1.5 1.5 0 0 1 10 6.5v4A1.5 1.5 0 0 1 8.5 12h-7A1.5 1.5 0 0 1 0 10.5v-4A1.5 1.5 0 0 1 1.5 5H2Zm1.5 0h3V3.5a1.5 1.5 0 0 0-3 0V5Z" />
                           </svg>
