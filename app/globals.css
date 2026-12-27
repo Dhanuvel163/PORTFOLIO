@@ -1082,6 +1082,10 @@
       clip-path 220ms var(--ease-out),
       visibility 0s linear 220ms;
   }
+  /* Closed and done closing (EmailMenu): its contents are skipped, not just hidden. */
+  .email-menu[data-asleep] {
+    content-visibility: hidden;
+  }
   .email-menu[data-above] {
     top: auto;
     bottom: calc(100% + 0.625rem);

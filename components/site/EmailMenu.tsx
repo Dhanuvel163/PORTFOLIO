@@ -58,6 +58,10 @@ export default function EmailMenu({
   // below the last link on the page would make the page longer.
   const [above, setAbove] = useState(true)
   const [copied, setCopied] = useState(false)
+  // Closed and done closing, the menu sleeps: the browser skips its contents entirely (content-visibility), so
+  // they cost nothing when the page's colours drift and every element on it is restyled. Hidden already, it looks
+  // the same either way. It wakes when it opens, before anything in it is measured.
+  const [asleep, setAsleep] = useState(true)
 
   // Closing hides whatever had focus inside the menu, so focus goes back to the trigger rather than the page.
   const shut = () => {
@@ -103,6 +107,13 @@ export default function EmailMenu({
     }
   }, [open])
 
+  // Back to sleep once the close has played out (the menu's own transitions take 220 ms).
+  useEffect(() => {
+    if (open) return
+    const t = window.setTimeout(() => setAsleep(true), 300)
+    return () => window.clearTimeout(t)
+  }, [open])
+
   // "Copied" shows for a moment, then the menu closes.
   useEffect(() => {
     if (!copied) return
@@ -118,6 +129,10 @@ export default function EmailMenu({
     const box = panel.current
     const r = root.current?.getBoundingClientRect()
     if (!open && box && r) {
+      // Awake first, so it is measured as it is; the rows' measuring below then gives them their closed styles,
+      // which the unfold animates from.
+      box.removeAttribute('data-asleep')
+      setAsleep(false)
       // Below the trigger when it fits there, otherwise above it.
       const h = box.offsetHeight + 16
       const up = window.innerHeight - r.bottom < h && r.top > h
@@ -183,7 +198,7 @@ export default function EmailMenu({
   return (
     <div ref={root} className={`relative ${className}`}>
       {children({ href: mailto, 'aria-expanded': open, 'aria-controls': id, onClick: toggle })}
-      <div ref={panel} id={id} data-open={open || undefined} data-above={above || undefined} data-lens-off className="email-menu">
+      <div ref={panel} id={id} data-open={open || undefined} data-above={above || undefined} data-asleep={(asleep && !open) || undefined} data-lens-off className="email-menu">
         <div data-stagger className="email-menu-head">
           <p className="display-narrow text-[1.125rem] leading-none">
             Say hello
