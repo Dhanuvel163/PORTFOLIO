@@ -122,7 +122,9 @@ export default function Hero() {
           }
           // Split after fonts load, so the letters fall where the real face puts them.
           split = splitName((self) => write(self))
-          gsap.to(rest, { autoAlpha: 1, y: 0, duration: 0.62, ease: 'power3.out', stagger: 0.06, delay: 0.55 })
+          // Once the intro text has painted, the 3D stack may start loading (StackLayer waits for this).
+          const shown = () => requestAnimationFrame(() => requestAnimationFrame(() => window.dispatchEvent(new Event('hero:shown'))))
+          gsap.to(rest, { autoAlpha: 1, y: 0, duration: 0.62, ease: 'power3.out', stagger: 0.06, delay: 0.55, onStart: shown })
         })
 
         // Leaving the hero, the portrait sinks back behind the name.
