@@ -60,6 +60,12 @@ const FOLD = {
 }
 /** How high the closed lid's middle sits over the base's, at their thicknesses. */
 const lidRest = (baseScale: number, lidScale: number) => (SLAB.h / 2) * (baseScale + lidScale) + FOLD.gap
+/**
+ * The entrance, once the scene is ready: the canvas fades in while the layers settle down into place one after
+ * another, the bottom one first, and the stack turns a little as it lands. Seconds and stack-space units.
+ */
+const INTRO = { fade: 0.6, layer: 1.2, stagger: 0.08, drop: 0.9, turn: -0.35 }
+const INTRO_END = INTRO.layer + INTRO.stagger * (LAYERS.length - 1)
 /** How far the base's and the lid's own parts go into them as the laptop forms: the parts on their glass, and
  *  their tops (bezel and glass), which go just under the chassis's top so the deck is one piece with it. */
 const TUCK = { deck: 0.3, top: 0.03, edge: 0.96 }
@@ -70,6 +76,7 @@ const smoothstep = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t)
 }
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 4)
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 /** Ends a little past 1 and settles back, as the lid of a laptop does when it is pushed open. */
 const backOut = (t: number, s = 1.2) => 1 + (s + 1) * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2)
@@ -140,6 +147,9 @@ export class StackScene {
   private pointer = { x: 0, y: 0 }
   private accent: number[] = LAYERS.map(() => 0)
   private elapsed = 0
+  private canvas: HTMLCanvasElement
+  /** Seconds since the first frame, while the entrance plays; null once it is over. */
+  private intro: number | null = 0
   private wasVisible = true
   private mobile = false
   private halfH = 1
@@ -186,6 +196,9 @@ export class StackScene {
   }
 
   private constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas
+    // Hidden until the entrance fades it in.
+    canvas.style.opacity = '0'
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
     this.renderer.setClearColor(0x000000, 0)
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -399,6 +412,16 @@ export class StackScene {
   tick(dt: number) {
     const reduced = stack.reduced
     this.elapsed += dt
+    let intro = 1
+    if (this.intro !== null) {
+      this.intro = reduced ? INTRO_END : this.intro + dt
+      intro = easeOut(clamp01(this.intro / INTRO_END))
+      this.canvas.style.opacity = smoothstep(0, INTRO.fade, this.intro).toFixed(3)
+      if (this.intro >= INTRO_END) {
+        this.intro = null
+        this.canvas.style.opacity = ''
+      }
+    }
     // The close: fold once the stack has come in for Contact, unfold (a little faster) if the page leaves it.
     const contact = stack.progress.contact
     if (contact >= FOLD.on && !this.folding) {
@@ -426,7 +449,7 @@ export class StackScene {
     this.root.scale.setScalar(pose.scale)
     this.root.rotation.set(
       pose.tiltX + this.pointer.y * 0.12 * sway,
-      pose.rotY + Math.sin(this.elapsed * 0.45) * 0.22 * sway + this.pointer.x * 0.3 * sway,
+      pose.rotY + Math.sin(this.elapsed * 0.45) * 0.22 * sway + this.pointer.x * 0.3 * sway + (1 - intro) * INTRO.turn,
       Math.sin(this.elapsed * 0.3) * 0.03 * sway,
     )
 
@@ -447,7 +470,7 @@ export class StackScene {
     const baseDim = 1 - smoothstep(0.05, 0.3, fold)
     this.slabs.forEach((slab, i) => {
       const a = (this.accent[i] = lerp(this.accent[i], this.targetAccent(i), k))
-      let y = (mid - i) * pitch
+      let y = (mid - i) * pitch + this.introDrop(i)
       let z = a * 1.05 * pose.explode
       if (fold > 0) {
         y = lerp(y, baseY + (i === LID ? lidY : 0), gather)
@@ -466,7 +489,7 @@ export class StackScene {
     else if (this.folded) this.clearLaptop()
 
     // Rods span from the top of each layer to the underside of the one above.
-    const open = smoothstep(0.2, 0.6, pose.explode)
+    const open = smoothstep(0.2, 0.6, pose.explode) * intro
     const span = pitch - SLAB_REACH.above - SLAB_REACH.below
     const showRods = open > 0.01 && span > 0.05
     this.rods.visible = this.beads.visible = showRods
@@ -492,6 +515,14 @@ export class StackScene {
     const visible = Math.abs(this.root.position.y) - reach < this.halfH && Math.abs(this.root.position.x) - reach < this.halfW
     if (visible || this.wasVisible) this.renderer.render(this.scene, this.camera)
     this.wasVisible = visible
+  }
+
+  /** How far above its place a layer still is during the entrance. The lower a layer, the sooner it starts, so
+   *  the layers never pass one another. */
+  private introDrop(i: number) {
+    if (this.intro === null) return 0
+    const t = clamp01((this.intro - (LAYERS.length - 1 - i) * INTRO.stagger) / INTRO.layer)
+    return (1 - easeOut(t)) * INTRO.drop
   }
 
   /** How far through its swing the lid is, 0 to 1, over its part of the fold. */
@@ -573,7 +604,8 @@ export class StackScene {
       return
     }
     this.tagsShown = true
-    const vis = smoothstep(0.5, 1, pose.explode) * (1 - smoothstep(0, 0.35, p.skillsOut))
+    const fade = this.intro === null ? 1 : smoothstep(0, INTRO.fade, this.intro)
+    const vis = smoothstep(0.5, 1, pose.explode) * (1 - smoothstep(0, 0.35, p.skillsOut)) * fade
     const w = window.innerWidth
     const h = window.innerHeight
     this.root.updateMatrixWorld()
