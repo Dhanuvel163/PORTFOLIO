@@ -118,6 +118,28 @@ function nextTask() {
 const CANCELLED = Symbol('cancelled')
 
 /** Splits build work into slices of about SLICE_MS, and stops it once the scene is no longer wanted. */
+/**
+ * Resolves once the GPU has worked through everything sent to it so far, checking between tasks, so the page never
+ * waits on it. A query that needs an answer from the GPU (a shader's uniforms, on its first draw) otherwise blocks
+ * the page until the GPU has caught up with all the work before it. Gives up after a second.
+ */
+function gpuCaughtUp(gl: WebGLRenderingContext | WebGL2RenderingContext): Promise<void> {
+  if (!('fenceSync' in gl)) return Promise.resolve()
+  const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  if (!fence) return Promise.resolve()
+  gl.flush()
+  const until = performance.now() + 1000
+  return new Promise((resolve) => {
+    const check = () => {
+      if (gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED || performance.now() > until) {
+        gl.deleteSync(fence)
+        resolve()
+      } else setTimeout(check, 4)
+    }
+    check()
+  })
+}
+
 class Slicer {
   private start = performance.now()
   constructor(private cancelled: () => boolean) {}
@@ -201,6 +223,9 @@ export class StackScene {
     canvas.style.opacity = '0'
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
     this.renderer.setClearColor(0x000000, 0)
+    // Asking whether each shader compiled makes the page wait for the GPU to catch up (240 ms on a mid-range
+    // phone while the page is still loading). The answer is only ever logged, so only ask while developing.
+    this.renderer.debug.checkShaderErrors = process.env.NODE_ENV !== 'production'
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.05
   }
@@ -320,6 +345,10 @@ export class StackScene {
       renderer.initTexture(texture)
       await slicer.pace()
     }
+
+    // Let the GPU finish those uploads before the first draws below ask it anything (on a mid-range phone the page
+    // otherwise stalls for ~200 ms here while the GPU catches up).
+    await slicer.wait(gpuCaughtUp(renderer.getContext()))
 
     this.resize()
     this.pose = { ...this.targetPose() }
