@@ -10,12 +10,6 @@ export const metadata: Metadata = {
 export default function ProjectsPage() {
   return (
     <div className="wrap relative z-10 pb-[var(--section)] pt-[clamp(8rem,20vh,12rem)]">
-      <h1 className="display text-[clamp(3rem,10vw,9rem)]">
-        All projects <span className="num align-top text-[0.35em] text-accent-ink">{projects.length}</span>
-      </h1>
-      <p className="mt-6 max-w-[44ch] text-lg text-ink-soft">
-        Enterprise platforms, mobile apps, internal tools and landing pages, built for companies and clients.
-      </p>
       <ProjectIndex projects={projects} />
     </div>
   )

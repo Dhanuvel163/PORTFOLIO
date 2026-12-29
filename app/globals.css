@@ -617,8 +617,13 @@
     a cut: one mask over the line, set as .soft-clip's, in padding that the margin takes back, so nothing moves.
     The copies are a line and a bit apart, wholly beyond either fade at rest.
   */
-  .foot-link {
+  .foot-link,
+  .project-row {
     --roll: 600ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  /* The archive's names (ProjectIndex.tsx) roll whole, and a long one may take two lines. */
+  .project-row .foot-roll {
+    white-space: normal;
   }
   .foot-roll {
     display: inline-block;
@@ -638,10 +643,10 @@
     transform: translateY(130%);
   }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    :is(.foot-link, .contact-email):hover .foot-roll > span > span:first-child {
+    :is(.foot-link, .contact-email, .project-row):is(:hover, :focus-visible) .foot-roll > span > span:first-child {
       transform: translateY(-130%);
     }
-    :is(.foot-link, .contact-email):hover .foot-roll > span > span + span {
+    :is(.foot-link, .contact-email, .project-row):is(:hover, :focus-visible) .foot-roll > span > span + span {
       transform: none;
     }
   }
@@ -895,6 +900,20 @@
   .group:hover .logo-caret,
   .group:focus-visible .logo-caret {
     animation-iteration-count: infinite;
+  }
+  /* The still laptop beside Contact off the home page (Contact.tsx) drifts as if held up, never resting dead still. */
+  .contact-laptop {
+    animation: laptop-float 6s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate;
+  }
+  @keyframes laptop-float {
+    to {
+      transform: translateY(-14px) rotate(-0.6deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .contact-laptop {
+      animation: none;
+    }
   }
   @keyframes caret-blink {
     50% {

@@ -1,4 +1,5 @@
 'use client'
+import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap'
 import { CONTACT_BODY, CONTACT_SUBJECT } from '@/lib/contact'
@@ -155,6 +156,18 @@ export default function Contact({ home }: { home: boolean }) {
         </EmailMenu>
         <CopyAddress />
       </div>
+      {/* Off the home page there is no stack to fold into the laptop, so a still of that same laptop fills the right
+          half instead. Decoration only: the heading and the email already say everything it shows. */}
+      {!home && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-[var(--gutter,1.5rem)] hidden items-center 1000:flex"
+        >
+          <div data-in className="w-[min(36vw,34rem)]">
+            <Image src="/images/contact-laptop.webp" alt="" width={1196} height={953} sizes="36vw" className="contact-laptop h-auto w-full" />
+          </div>
+        </div>
+      )}
     </section>
   )
 }
