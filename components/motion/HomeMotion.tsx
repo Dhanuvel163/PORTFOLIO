@@ -28,10 +28,10 @@ export default function HomeMotion() {
     const mm = gsap.matchMedia()
 
     /*
-      Ground drift: dark for the opening acts, light for work and product, dark again to close. On wide screens it
-      follows the scroll across the band. On a phone a thumb often stops inside that band, which would leave the page
-      a muddy grey, so there the ground turns at one line instead, in a short timed fade it always finishes, and
-      plays back if the page goes back over the line.
+      Ground drift: dark for the opening acts, light for work and product, dark again to close, following the scroll
+      across each band. Wide screens only. On a phone every change of these variables restyles the whole page and
+      redraws the screen (about 50 ms each time on a mid-range phone), which stalled the scroll and the 3D fold under
+      it, so a phone keeps the dark ground from top to bottom.
     */
     const drift = (trigger: string, from: object, to: object) =>
       gsap.fromTo(html, { ...from }, {
@@ -40,21 +40,10 @@ export default function HomeMotion() {
         immediateRender: false,
         scrollTrigger: { trigger, start: 'top 68%', end: 'top 32%', scrub: true },
       })
-    const turn = (trigger: string, from: object, to: object) =>
-      gsap.fromTo(html, { ...from }, {
-        ...to,
-        duration: 0.6,
-        ease: 'power2.inOut',
-        immediateRender: false,
-        scrollTrigger: { trigger, start: 'top 50%', toggleActions: 'play none none reverse' },
-      })
 
-    mm.add({ motion: '(prefers-reduced-motion: no-preference)', wide: STACK_WIDE_QUERY }, (self) => {
-      const { motion, wide } = self.conditions ?? {}
-      if (!motion) return
-      const ground = wide ? drift : turn
-      ground('#work', NIGHT, PAPER)
-      ground('#contact', PAPER, NIGHT)
+    mm.add(`(prefers-reduced-motion: no-preference) and ${STACK_WIDE_QUERY}`, () => {
+      drift('#work', NIGHT, PAPER)
+      drift('#contact', PAPER, NIGHT)
     })
 
     mm.add('(prefers-reduced-motion: no-preference)', () => {
@@ -81,8 +70,8 @@ export default function HomeMotion() {
       }
     })
 
-    // Reduced motion: no drift, each act paints its own ground instead.
-    mm.add('(prefers-reduced-motion: reduce)', () => {
+    // Reduced motion: no drift, each act paints its own ground instead (wide screens; a phone stays dark, as above).
+    mm.add(`(prefers-reduced-motion: reduce) and ${STACK_WIDE_QUERY}`, () => {
       const flip = (trigger: string, endTrigger: string) =>
         ScrollTrigger.create({
           trigger,
