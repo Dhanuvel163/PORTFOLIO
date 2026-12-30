@@ -3,13 +3,12 @@ import Image from 'next/image'
 import type { CSSProperties } from 'react'
 import { scrollToTarget } from '@/lib/lenis'
 import projects from '../projects/data.json'
-import products from '../products/data.json'
-import chrome from './logos/chrome.svg'
+import play from '../products/logos/google-play.svg'
 
 /*
   A small piece of product UI beside each About fact, in the patterns apps use for the same job:
   a fanned stack of project screens with a count, mini cards for its platforms, and an availability status.
-  The fan is decorative, since its fact's own words say the same. The cards link to CoverAI's two homes
+  The fan is decorative, since its fact's own words say the same. The cards link to Nami's two homes
   and the status to Contact. The styles live in globals.css (.fact-*).
 */
 
@@ -31,10 +30,10 @@ export function ProjectFan() {
   )
 }
 
-// CoverAI's two homes, where the Products section's buttons lead.
-const [web, extension] = products
-const WEB = web.actions[0].link
-const STORE = extension.actions[0].link
+// Nami's two homes, where the Products section's buttons lead.
+const WEB = 'https://nami.lt/'
+const WEB_SHOT = '/images/products/nami_web.jpg'
+const STORE = 'https://play.google.com/store/apps/details?id=com.dhanuram99.nami'
 
 function Out() {
   return (
@@ -56,7 +55,7 @@ export function PlatformBadges() {
             <i />
           </span>
           <span className="fact-badge-shot">
-            <Image src={web.image} alt="" fill sizes="40px" className="object-cover object-left-top" />
+            <Image src={WEB_SHOT} alt="" fill sizes="40px" className="object-cover object-left-top" />
           </span>
         </span>
         Web app
@@ -65,10 +64,10 @@ export function PlatformBadges() {
       </a>
       <a href={STORE} target="_blank" rel="noopener noreferrer" className="fact-badge">
         <span className="fact-badge-art">
-          <Image src={chrome} alt="" className="fact-badge-logo" />
+          <Image src={play} alt="" className="fact-badge-logo" />
         </span>
-        Chrome extension
-        <span className="sr-only">, on the Chrome Web Store (opens in a new tab)</span>
+        Android app
+        <span className="sr-only">, on Google Play (opens in a new tab)</span>
         <Out />
       </a>
     </span>

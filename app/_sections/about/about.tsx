@@ -20,7 +20,7 @@ import { PlatformBadges, ProjectFan, StatusPill } from './FactArt'
 
 const FACTS = [
   { term: '15 projects', detail: 'Shipped for companies and clients, from enterprise SaaS to landing pages.', art: <ProjectFan /> },
-  { term: 'CoverAI', detail: 'My own product, on the web and in Chrome.', art: <PlatformBadges /> },
+  { term: 'Nami', detail: 'My own expense tracker, on the web and Android.', art: <PlatformBadges /> },
   { term: 'Freelance', detail: 'Open to new projects and collaborations.', art: <StatusPill /> },
 ]
 
