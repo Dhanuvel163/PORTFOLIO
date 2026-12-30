@@ -356,11 +356,13 @@ export default function Work() {
 
         {/*
           --card is the card width. On desktop it is also capped by the viewport height, so the pinned act
-          (heading, plate, caption) fits a short laptop screen. Plates are 16:10.
+          (heading, plate, caption) fits a short laptop screen. Plates are 16:10. Below 800px the rail scrolls
+          sideways, and a box that scrolls one way clips the other way too, so a card that lifts on touch (LIFT, 8px)
+          would lose its top: room for the lift is padded in and taken back by the margin, and nothing moves.
         */}
         <ul
           ref={railRef}
-          className="wrap flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 [--card:min(82vw,30rem)] [scrollbar-width:none] 800:gap-[2.5vw] 800:[--card:min(40vw,48rem,calc((100svh_-_27rem)_*_1.6))] motion-safe:800:w-max motion-safe:800:snap-none motion-safe:800:overflow-visible motion-safe:800:pb-0"
+          className="wrap -mt-2 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 pt-2 [--card:min(82vw,30rem)] [scrollbar-width:none] 800:mt-0 800:gap-[2.5vw] 800:pt-0 800:[--card:min(40vw,48rem,calc((100svh_-_27rem)_*_1.6))] motion-safe:800:w-max motion-safe:800:snap-none motion-safe:800:overflow-visible motion-safe:800:pb-0"
           style={{ scrollPaddingInline: 'var(--gutter)' }}
         >
           {featured.map((project, i) => {
