@@ -967,6 +967,17 @@
       height: min(calc(100svh - 2 * var(--stack-top) - 2 * var(--peek)), 54rem);
     }
   }
+  /*
+    On a phone each card and its screenshot get a GPU layer of their own, so scrolling moves and scales them without
+    repainting them every frame (fewer stutters through this act). The cost: a layer is drawn once at its resting
+    size, so while a card sits sunk behind the next one its text is a touch softer. Wide screens keep repainting.
+  */
+  @media (max-width: 799.98px) {
+    .product-card-body,
+    .product-card-body [data-shot] {
+      will-change: transform;
+    }
+  }
   .product-card-glow,
   .product-card-grid,
   .product-card-shade {
