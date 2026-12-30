@@ -3,7 +3,8 @@ module.exports = {
   siteUrl: 'https://www.dhanavel.com/',
   generateRobotsTxt: true,
   sitemapSize: 5000,
-  exclude: ['/secret-page'],
+  // Files for machines, not pages.
+  exclude: ['/secret-page', '/llms.txt', '/.well-known/*'],
   // Search engines ignore these hints; leave them out rather than claim the pages change daily.
   changefreq: null,
   priority: null,
