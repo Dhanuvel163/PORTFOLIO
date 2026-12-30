@@ -11,6 +11,8 @@ type Project = {
   summary: string
   skills: string[]
   image: string
+  width: number
+  height: number
   actions: { action: string; link: string; label: string }[]
 }
 
@@ -22,6 +24,9 @@ const where = (url: string) => {
   return host
 }
 const pad = (n: number) => String(n).padStart(2, '0')
+const inStore = (p: Project) => /^(App Store|Google Play)$/.test(where(p.actions[0].link))
+// A window takes its screenshot's own shape, so a wide page is never cut at the sides; an app's icon sits in 16:10.
+const shape = (p: Project) => (inStore(p) ? 16 / 10 : p.width / p.height)
 
 // The page's soft in-and-out curve for hover motion, as the footer's links and the email use.
 const ROLL = 'duration-[600ms] ease-[cubic-bezier(0.65,0,0.35,1)]'
@@ -194,8 +199,8 @@ export default function ProjectIndex({ projects }: { projects: Project[] }) {
                   </div>
                   <div className="overflow-hidden rounded-[12px] bg-[#f4f3f6] shadow-[0_0_0_1px_var(--line),0_24px_48px_-28px_rgba(0,0,0,0.7)] 800:hidden">
                     <WindowBar host={place} />
-                    <div className="relative aspect-[16/10]">
-                      <Image src={p.image} alt="" fill sizes="92vw" className="object-cover object-top" />
+                    <div className="relative overflow-hidden" style={{ aspectRatio: shape(p) }}>
+                      <Shot project={p} sizes="92vw" />
                     </div>
                   </div>
 
@@ -251,26 +256,46 @@ export default function ProjectIndex({ projects }: { projects: Project[] }) {
           }`}
         >
           <WindowBar host={where(current.actions[0].link)} />
-          <div className="relative aspect-[16/10] overflow-hidden">
+          {/* Its height eases to each page's shape as the next one wipes up. */}
+          <div
+            className={`relative overflow-hidden transition-[padding] ${ROLL}`}
+            style={{ paddingTop: `${100 / shape(current)}%` }}
+          >
             {projects.map((p, i) => (
-              <Image
+              <div
                 key={p.title}
-                src={p.image}
-                alt=""
-                fill
-                sizes="30vw"
-                className={`object-cover object-top ${
+                className={`absolute inset-0 overflow-hidden ${
                   shown.current === i
                     ? `z-10 scale-100 [clip-path:inset(0)] transition-[clip-path,transform] ${ROLL}`
                     : // Under the next one, it stays whole until that one has covered it.
                       'scale-[1.06] [clip-path:inset(100%_0_0_0)] transition-[clip-path,transform] delay-[600ms] duration-0'
                 }`}
-              />
+              >
+                <Shot project={p} sizes="30vw" />
+              </div>
             ))}
           </div>
         </div>
       </div>
     </div>
+  )
+}
+
+/*
+  What a window shows. A website shows its page from the top. An app has only its square icon, which a wide window
+  would crop and blow up, so it sits whole in the middle as an app tile, over a blur of its own colours.
+*/
+function Shot({ project, sizes }: { project: Project; sizes: string }) {
+  if (!inStore(project)) return <Image src={project.image} alt="" fill sizes={sizes} className="object-cover object-top" />
+  return (
+    <>
+      <Image src={project.image} alt="" fill sizes="10rem" className="scale-150 object-cover opacity-70 blur-2xl saturate-150" />
+      <div className="absolute inset-0 grid place-items-center">
+        <div className="relative aspect-square h-[58%] overflow-hidden rounded-[22%] bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.08),0_24px_40px_-18px_rgba(10,4,24,0.55)]">
+          <Image src={project.image} alt="" fill sizes="14rem" className="object-cover" />
+        </div>
+      </div>
+    </>
   )
 }
 

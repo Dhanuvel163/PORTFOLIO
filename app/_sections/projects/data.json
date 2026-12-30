@@ -18,7 +18,7 @@
         ],
         "image": "/images/projects/riskcovry_final.png",
         "height": 1358,
-        "weight": 2283,
+        "width": 2283,
         "starred": true
     },
     {
@@ -37,7 +37,7 @@
         ],
         "image": "/images/projects/chadtrader.png",
         "height": 1360,
-        "weight": 2284,
+        "width": 2284,
         "starred": true
     },
     {
@@ -55,8 +55,8 @@
             }
         ],
         "image": "/images/projects/study_france.png",
-        "height": 1280,
-        "weight": 663,
+        "height": 783,
+        "width": 1515,
         "starred": true
     },
     {
@@ -74,8 +74,8 @@
             }
         ],
         "image": "/images/projects/vlcc.png",
-        "height": 798,
-        "weight": 1392,
+        "height": 1354,
+        "width": 2280,
         "starred": true
     },
     {
@@ -96,7 +96,7 @@
         ],
         "image": "/images/projects/6enigma.png",
         "height": 1358,
-        "weight": 2282,
+        "width": 2282,
         "starred": false
     },
     {
@@ -115,7 +115,7 @@
         ],
         "image": "/images/projects/tracelyfe.png",
         "height": 1360,
-        "weight": 2284,
+        "width": 2284,
         "starred": true
     },
     {
@@ -133,8 +133,8 @@
             }
         ],
         "image": "/images/projects/umwelt.png",
-        "height": 798,
-        "weight": 1392,
+        "height": 1360,
+        "width": 2282,
         "starred": false
     },
     {
@@ -153,8 +153,8 @@
             }
         ],
         "image": "/images/projects/gethikma.jpg",
-        "height": 798,
-        "weight": 1592,
+        "height": 256,
+        "width": 256,
         "starred": false
     },
     {
@@ -173,8 +173,8 @@
             }
         ],
         "image": "/images/projects/bodyapp.webp",
-        "height": 798,
-        "weight": 798,
+        "height": 480,
+        "width": 480,
         "starred": true
     },
     {
@@ -195,7 +195,7 @@
         ],
         "image": "/images/projects/extramileplay.png",
         "height": 1366,
-        "weight": 2290,
+        "width": 2290,
         "starred": true
     },
     {
@@ -217,7 +217,7 @@
         ],
         "image": "/images/projects/kalanju.png",
         "height": 885,
-        "weight": 1893,
+        "width": 1893,
         "starred": false
     },
     {
@@ -236,7 +236,7 @@
         ],
         "image": "/images/projects/owlprints.png",
         "height": 798,
-        "weight": 1592,
+        "width": 1592,
         "starred": false
     },
     {
@@ -256,8 +256,8 @@
             }
         ],
         "image": "/images/projects/grm.webp",
-        "height": 798,
-        "weight": 798,
+        "height": 480,
+        "width": 480,
         "starred": false
     },
     {
@@ -275,8 +275,8 @@
             }
         ],
         "image": "/images/projects/sphelical.png",
-        "height": 1366,
-        "weight": 2290,
+        "height": 1354,
+        "width": 2278,
         "starred": false
     },
     {
@@ -294,8 +294,8 @@
             }
         ],
         "image": "/images/projects/incubr.png",
-        "height": 909,
-        "weight": 1526,
+        "height": 1356,
+        "width": 2282,
         "starred": false
     }
 ]
