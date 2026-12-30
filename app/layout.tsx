@@ -4,8 +4,7 @@ import { Archivo, Geist, Geist_Mono } from 'next/font/google'
 import Header from '@/components/site/Header'
 import Footer from '@/components/site/Footer'
 import SmoothScroll from '@/components/site/SmoothScroll'
-import Script from "next/script";
-import { jsonLd, appsJsonLd, faqJsonLd, productJsonLd } from './app_ld'
+import { OG_IMAGE, structuredData } from './app_ld'
 import projects from './_sections/projects/data.json'
 
 const display = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-display', display: 'swap' })
@@ -14,34 +13,34 @@ const body = Geist({ subsets: ['latin'], variable: '--font-body', display: 'swap
 // first time the lens opens and never on phones.
 const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap', preload: false })
 
+// Search results show about 155 characters, so the description says it all within them.
+const DESCRIPTION =
+  'Dhanavel R, full stack developer. I design and build web, mobile and AI products, from the database up: React, Next.js, Node.js and React Native.'
+
 export const metadata: Metadata = {
-  title: "Dhanavel | Full Stack Developer",
-  description: "Good day! I'm Dhanavel, a Full Stack Developer who is passionate, creative, and driven to produce outstanding digital experiences. I have developed my knowledge of front-end and back-end technologies via my experience in the field of web development, enabling me to create seamless, user-friendly, and cutting-edge apps.",
-  keywords: "portfolio, full stack developer, software development engineer, javascript, reactjs, nodejs, angular, nextjs, react native",
+  // Lets every page give its canonical and share links as paths.
+  metadataBase: new URL('https://www.dhanavel.com'),
+  title: 'Dhanavel R | Full Stack Developer',
+  description: DESCRIPTION,
+  keywords: 'portfolio, full stack developer, software development engineer, javascript, reactjs, nodejs, angular, nextjs, react native',
+  alternates: { canonical: '/' },
   verification: {
-    google: "Fe573o-6CZB5cE_hgGMcTZBft2Cfo0NAf9PQkR_PPVM",
+    google: 'Fe573o-6CZB5cE_hgGMcTZBft2Cfo0NAf9PQkR_PPVM',
   },
   openGraph: {
-    title: "Dhanavel | Full Stack Developer",
-    description: "Good day! I'm Dhanavel, a Full Stack Developer who is passionate, creative, and driven to produce outstanding digital experiences. I have developed my knowledge of front-end and back-end technologies via my experience in the field of web development, enabling me to create seamless, user-friendly, and cutting-edge apps.",
-    url: "https://www.dhanavel.com",
-    siteName: "Dhanavel",
-    images: [
-      {
-        url: "https://www.dhanavel.com/images/dhanavel.jpg",
-        width: 739,
-        height: 778,
-        alt: "Dhanavel",
-      },
-    ],
-    locale: "en_US",
-    type: "website",
+    title: 'Dhanavel R | Full Stack Developer',
+    description: DESCRIPTION,
+    url: '/',
+    siteName: 'Dhanavel R',
+    images: [OG_IMAGE],
+    locale: 'en_US',
+    type: 'website',
   },
   twitter: {
-    card: "summary_large_image",
-    title: "Dhanavel | Full Stack Developer",
-    description: "Good day! I'm Dhanavel, a Full Stack Developer who is passionate, creative, and driven to produce outstanding digital experiences. I have developed my knowledge of front-end and back-end technologies via my experience in the field of web development, enabling me to create seamless, user-friendly, and cutting-edge apps.",
-    images: ["https://www.dhanavel.com/images/dhanavel.jpg"],
+    card: 'summary',
+    title: 'Dhanavel R | Full Stack Developer',
+    description: DESCRIPTION,
+    images: [OG_IMAGE.url],
   },
 }
 
@@ -57,39 +56,9 @@ export default function RootLayout({
         {/* Lets CSS hide text that is about to animate in, only when scripts run. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
       </head>
-      <Script
-        id="json-ld-person"
-        type="application/ld+json"
-        strategy="afterInteractive"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-      <Script
-        id="faq-ld-person"
-        type="application/ld+json"
-        strategy="afterInteractive"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
-      {
-        appsJsonLd.map((app, index) => (
-          <Script key={`software-application-ld-person-${index}`}
-            id={`software-application-ld-person-${index}`}
-            type="application/ld+json"
-            strategy="afterInteractive"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(app) }}
-          />
-        ))
-      }
-      {
-        productJsonLd.map((product, index) => (
-          <Script key={`product-ld-person-${index}`}
-            id={`product-ld-person-${index}`}
-            type="application/ld+json"
-            strategy="afterInteractive"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(product) }}
-          />
-        ))
-      }
       <body className="font-sans">
+        {/* In the page's own HTML, not added by a script later, so every crawler reads it. */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-violet focus:px-4 focus:py-2 focus:text-paper">
           Skip to content
         </a>
