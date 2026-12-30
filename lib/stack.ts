@@ -81,7 +81,7 @@ export function stackPoses(mobile: boolean, fit: number): Record<'hero' | 'about
       about: { fx: 0.2, fy: 1.9, scale: fit * 0.8, rotY: 1.9, tiltX: 0.3, explode: 0.3, sway: 0 },
       skills: { fx: 0, fy: 0.5, scale: fit * 0.8, rotY: 0.78, tiltX: 0.45, explode: 0, sway: 0 },
       contact: { fx: 0, fy: 0.5, scale: fit * 0.8, rotY: 0.62, tiltX: 0.55, explode: 0, sway: 1 },
-      laptop: { fx: 0, fy: 0.68, scale: fit * 0.74, rotY: 0.36, tiltX: 0.3, explode: 0, sway: 0.6 },
+      laptop: { fx: 0, fy: 0.58, scale: fit * 0.74, rotY: 0.36, tiltX: 0.3, explode: 0, sway: 0.6 },
     }
   }
   return {

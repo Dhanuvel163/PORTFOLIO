@@ -29,6 +29,12 @@
 
   color-scheme: dark;
 }
+/* On a phone the acts follow one another closely: one rhythm for every gap between them (see each act's padding). */
+@media (max-width: 799.98px) {
+  :root {
+    --section: 3rem;
+  }
+}
 
 @layer base {
   html {

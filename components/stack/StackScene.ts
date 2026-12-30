@@ -71,6 +71,8 @@ const INTRO_END = INTRO.layer + INTRO.stagger * (LAYERS.length - 1)
 const TUCK = { deck: 0.3, top: 0.03, edge: 0.96 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
+// How far the phone's stack is on its way to the Skills window as that act rises (see ride()).
+const meetAt = (t: number) => easeInOut(clamp01(t / 0.5))
 const smoothstep = (a: number, b: number, v: number) => {
   const t = clamp01((v - a) / (b - a))
   return t * t * (3 - 2 * t)
@@ -174,6 +176,10 @@ export class StackScene {
   private intro: number | null = 0
   private wasVisible = true
   private mobile = false
+  /** On a phone, the Skills act's window for the stack: its middle (fy) and how much of its size the stack keeps. */
+  private skillsWindow: { fy: number; fit: number } | null = null
+  /** On a phone, the middle (fy) of the room the Contact act leaves over its heading once the act has come in. */
+  private contactFy: number | null = null
   private halfH = 1
   private halfW = 1
   private tags: HTMLElement[] = []
@@ -352,6 +358,14 @@ export class StackScene {
 
     this.resize()
     this.pose = { ...this.targetPose() }
+    // The Skills window and the Contact act change size as their text settles (fonts, the layer list), so both are
+    // measured again then.
+    const watch = new ResizeObserver(() => {
+      this.measureSkillsWindow(window.innerHeight)
+      this.measureContactRoom(window.innerHeight)
+    })
+    document.querySelectorAll('[data-stack-window], #contact').forEach((el) => watch.observe(el))
+    this.disposables.push({ dispose: () => watch.disconnect() })
 
     // Render each slab once, and the rods, into an empty scissor box. Nothing reaches the screen,
     // but their geometry is uploaded and their shaders' first-use setup is done here, one slice
@@ -382,6 +396,36 @@ export class StackScene {
     document.fonts?.ready.then(() => this.measureTags())
   }
 
+  /*
+    The phone's Skills act is one pinned screen whose window takes what its text leaves, so on a short phone it is
+    small and sits high. The stack is placed on that window's middle (the act's top is the screen's top while it is
+    pinned) and shrinks, never grows, when the window is shorter than the stack at its usual size.
+  */
+  private measureSkillsWindow(h: number) {
+    const win = document.querySelector<HTMLElement>('[data-stack-window]')
+    const act = document.getElementById('skills')
+    if (!this.mobile || !win || !act || win.offsetHeight === 0) return void (this.skillsWindow = null)
+    const top = win.getBoundingClientRect().top - act.getBoundingClientRect().top
+    this.skillsWindow = {
+      fy: 1 - (2 * (top + win.offsetHeight / 2)) / h,
+      fit: Math.min(1, Math.max(0.75, win.offsetHeight / (h * 0.42))),
+    }
+  }
+
+  /*
+    The phone's Contact act puts its words at the bottom and leaves the room above them to the laptop. Once the act
+    has come in (HomeMotion's contact track ends with its top 10% down the screen) that room runs from there to the
+    heading, and the stack and then the laptop sit on its middle, whatever the phone's height.
+  */
+  private measureContactRoom(h: number) {
+    const act = document.getElementById('contact')
+    const title = document.getElementById('contact-title')
+    if (!this.mobile || !act || !title) return void (this.contactFy = null)
+    const top = 0.1 * h
+    const bottom = top + title.getBoundingClientRect().top - act.getBoundingClientRect().top
+    this.contactFy = 1 - (top + bottom) / h
+  }
+
   private measureTags() {
     this.tagWidths = this.tags.map((t) => t.offsetWidth)
   }
@@ -398,6 +442,8 @@ export class StackScene {
     this.halfW = this.halfH * this.camera.aspect
     this.wasVisible = true
     this.measureTags()
+    this.measureSkillsWindow(h)
+    this.measureContactRoom(h)
   }
 
   private targetPose(): Pose {
@@ -405,13 +451,19 @@ export class StackScene {
     const fit = Math.min(1, (this.halfW * 2 * 0.82) / 3.9)
     const poses = stackPoses(this.mobile, fit)
 
+    const win = this.skillsWindow
+    if (win) poses.skills = { ...poses.skills, fy: win.fy, scale: poses.skills.scale * win.fit }
+    if (this.contactFy !== null) {
+      poses.contact = { ...poses.contact, fy: this.contactFy }
+      poses.laptop = { ...poses.laptop, fy: this.contactFy }
+    }
     let pose = mixPose(poses.hero, poses.about, p.about)
-    pose = mixPose(pose, poses.skills, p.skillsIn)
+    pose = mixPose(pose, poses.skills, this.mobile ? meetAt(p.skillsIn) : p.skillsIn)
     pose = { ...pose, explode: Math.max(pose.explode * (1 - p.skillsIn), smoothstep(0, SKILLS_OPEN_END, p.skills)) }
     // Leave upward as the work act arrives, still open.
     pose = { ...pose, fy: pose.fy + smoothstep(0, 1, p.skillsOut) * 3.4, rotY: pose.rotY + p.skillsOut * 0.8 }
     // Come back whole for the close, then fold into the laptop.
-    pose = mixPose(pose, poses.contact, smoothstep(0, 1, p.contact))
+    pose = mixPose(pose, poses.contact, this.mobile ? meetAt(p.contact) : smoothstep(0, 1, p.contact))
     if (this.fold > 0) pose = mixPose(pose, poses.laptop, easeInOut(clamp01(this.fold / 0.8)))
     // Leave with the Contact act as the footer's links come up, at the page's pace: a screen's height is 2 halfH.
     if (p.contactOut > 0) pose = { ...pose, fy: pose.fy + p.contactOut * 2 }
@@ -452,11 +504,13 @@ export class StackScene {
       }
     }
     // The close: fold once the stack has come in for Contact, unfold (a little faster) if the page leaves it.
+    // On a phone it folds as soon as it has met the Contact act (see ride()), so the laptop is formed as the act settles.
     const contact = stack.progress.contact
-    if (contact >= FOLD.on && !this.folding) {
+    const [on, off] = this.mobile ? [0.55, 0.35] : [FOLD.on, FOLD.off]
+    if (contact >= on && !this.folding) {
       this.folding = true
       this.foldFrom = this.elapsed + (this.fold > 0 ? 0 : FOLD.hold)
-    } else if (contact <= FOLD.off) this.folding = false
+    } else if (contact <= off) this.folding = false
     const step = dt / FOLD.seconds
     if (reduced) this.fold = this.folding ? 1 : 0
     else if (!this.folding) this.fold = Math.max(0, this.fold - step * 1.5)
@@ -474,7 +528,7 @@ export class StackScene {
 
     const pitch = lerp(COMPACT_PITCH, this.mobile ? 0.66 : 1.0, pose.explode)
     const sway = reduced ? 0 : pose.sway
-    this.root.position.set(pose.fx * this.halfW, pose.fy * this.halfH, 0)
+    this.root.position.set(pose.fx * this.halfW, (pose.fy + this.ride()) * this.halfH, 0)
     this.root.scale.setScalar(pose.scale)
     this.root.rotation.set(
       pose.tiltX + this.pointer.y * 0.12 * sway,
@@ -548,6 +602,20 @@ export class StackScene {
 
   /** How far above its place a layer still is during the entrance. The lower a layer, the sooner it starts, so
    *  the layers never pass one another. */
+  /*
+    On a phone the Skills act's window, and later the Contact act's top, come up the screen with the page, so the
+    stack goes to meet them: it reaches its place in the act by the time that has risen halfway (meetAt), then rides
+    up with it until the act settles (Skills pins; Contact's span is 0.9 of a screen). The ride is the page's own
+    move (a screen is 2 halfH), added after the easing toward the pose so the stack keeps step with a fling
+    instead of trailing it.
+  */
+  private ride() {
+    if (!this.mobile) return 0
+    const { skillsIn, contact } = stack.progress
+    const along = (t: number, screens: number) => (t > 0 && t < 1 ? -2 * screens * (1 - t) * meetAt(t) : 0)
+    return along(skillsIn, 1) + along(contact, 0.9)
+  }
+
   private introDrop(i: number) {
     if (this.intro === null) return 0
     const t = clamp01((this.intro - (LAYERS.length - 1 - i) * INTRO.stagger) / INTRO.layer)

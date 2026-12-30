@@ -283,7 +283,8 @@ export default function Work() {
   return (
     // overflow-clip, not hidden: a hidden box can still be scrolled by focus, which would shift the rail twice.
     <section ref={ref} id="work" aria-labelledby="work-title" className="relative z-10 overflow-clip">
-      <div className="flex min-h-[100svh] flex-col justify-center gap-9 py-20 800:gap-12 800:py-14">
+      {/* A full screen only where the act pins (desktop); on a phone it keeps the acts' common gap (--section). */}
+      <div className="flex flex-col gap-9 py-[var(--section)] 800:min-h-[100svh] 800:justify-center 800:gap-12 800:py-14">
         <div className="wrap flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
           <h2 data-in id="work-title" className="display text-[clamp(2.8rem,6.2vw,6.5rem)]">
             Shipped & live

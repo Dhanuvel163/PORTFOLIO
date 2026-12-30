@@ -146,7 +146,7 @@ export default function Skills() {
     >
       <div className="grid h-full gap-10 motion-safe:grid-rows-[1fr_auto] 800:grid-cols-12 motion-safe:800:grid-rows-1">
         {/* The left half belongs to the 3D stack and its floating labels. */}
-        <div className="hidden motion-safe:block 800:col-span-6" aria-hidden="true" />
+        <div data-stack-window className="hidden motion-safe:block 800:col-span-6" aria-hidden="true" />
 
         {/* On the pinned desktop face the column's parts sit together, centred on the stack's height. */}
         <div className="flex flex-col motion-safe:pb-[clamp(1.5rem,5vh,3.5rem)] motion-safe:800:col-span-5 motion-safe:800:col-start-8 motion-safe:800:justify-center motion-safe:800:py-[clamp(6rem,14vh,9rem)] motion-reduce:800:col-span-12">

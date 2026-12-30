@@ -1,6 +1,6 @@
 'use client'
 import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap'
-import { stack, type StackProgress } from '@/lib/stack'
+import { STACK_WIDE_QUERY, stack, type StackProgress } from '@/lib/stack'
 import { keepPlace } from '@/lib/place'
 
 const NIGHT = {
@@ -27,7 +27,12 @@ export default function HomeMotion() {
     const html = document.documentElement
     const mm = gsap.matchMedia()
 
-    // Ground drift: dark for the opening acts, light for work and product, dark again to close.
+    /*
+      Ground drift: dark for the opening acts, light for work and product, dark again to close. On wide screens it
+      follows the scroll across the band. On a phone a thumb often stops inside that band, which would leave the page
+      a muddy grey, so there the ground turns at one line instead, in a short timed fade it always finishes, and
+      plays back if the page goes back over the line.
+    */
     const drift = (trigger: string, from: object, to: object) =>
       gsap.fromTo(html, { ...from }, {
         ...to,
@@ -35,11 +40,24 @@ export default function HomeMotion() {
         immediateRender: false,
         scrollTrigger: { trigger, start: 'top 68%', end: 'top 32%', scrub: true },
       })
+    const turn = (trigger: string, from: object, to: object) =>
+      gsap.fromTo(html, { ...from }, {
+        ...to,
+        duration: 0.6,
+        ease: 'power2.inOut',
+        immediateRender: false,
+        scrollTrigger: { trigger, start: 'top 50%', toggleActions: 'play none none reverse' },
+      })
+
+    mm.add({ motion: '(prefers-reduced-motion: no-preference)', wide: STACK_WIDE_QUERY }, (self) => {
+      const { motion, wide } = self.conditions ?? {}
+      if (!motion) return
+      const ground = wide ? drift : turn
+      ground('#work', NIGHT, PAPER)
+      ground('#contact', PAPER, NIGHT)
+    })
 
     mm.add('(prefers-reduced-motion: no-preference)', () => {
-      drift('#work', NIGHT, PAPER)
-      drift('#contact', PAPER, NIGHT)
-
       // Feed the 3D stack.
       const track = (key: keyof StackProgress, trigger: string, start: string, end: string) =>
         ScrollTrigger.create({
