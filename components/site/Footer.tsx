@@ -116,7 +116,10 @@ function Thanks() {
   )
 }
 
-export default function Footer({ projectCount }: { projectCount: number }) {
+export default function Footer({ projectCount, builtYear }: { projectCount: number; builtYear: number }) {
+  // Pages are prerendered, so the first render must use the build's year to match the HTML; then the visitor's own.
+  const [year, setYear] = useState(builtYear)
+  useEffect(() => setYear(new Date().getFullYear()), [])
   const ref = useRef<HTMLElement>(null)
   const pathname = usePathname()
   const home = pathname === '/'
@@ -302,7 +305,7 @@ export default function Footer({ projectCount }: { projectCount: number }) {
           </p>
         </div>
         <div className="mt-5 flex flex-col gap-1 text-sm text-ink-soft 750:flex-row 750:justify-between">
-          <p>© {new Date().getFullYear()} Dhanavel R</p>
+          <p>© {year} Dhanavel R</p>
           {/* What the toy says: a hint, then the kicks in a row. Its line is kept, so a new one never moves the page. */}
           <p aria-hidden="true" className={`min-h-5 transition-opacity duration-700 ${hint ? 'opacity-100' : 'opacity-0'}`}>
             {hint}

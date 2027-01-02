@@ -69,7 +69,7 @@ export default function RootLayout({
         </main>
         {/* The footer's link to the archive gives its count; read here, on the server, so the list itself stays out
             of every page's script. */}
-        <Footer projectCount={projects.length}/>
+        <Footer projectCount={projects.length} builtYear={new Date().getFullYear()} />
         <div className="grain" aria-hidden="true"/>
       </body>
     </html>
